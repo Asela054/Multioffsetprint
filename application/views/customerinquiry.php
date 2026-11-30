@@ -106,7 +106,14 @@ include "include/topnavbar.php";
                                     </div>
                                     <input type="submit" class="d-none" id="hidebtnaddlist">
                                 </form>
-                                <hr class="border-dark">
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-12 mb-2">
+                                <h6 class="title-style small"><span>Filter Options</span></h6>
+                                <select name="tablecustomer" id="tablecustomer" class="form-control form-control-sm col-3">
+                                    <option value="">Filter by customer</option>
+                                </select>
                             </div>
                         </div>
                         <div class="row">
@@ -254,6 +261,26 @@ $(document).ready(function() {
             cache: true
         }
     });
+    $("#tablecustomer").select2({
+        // dropdownParent: $('#modalreceivable'),
+        ajax: {
+            url: "<?php echo base_url() ?>Customerinquiry/Getcustomerlist",
+            type: "post",
+            dataType: 'json',
+            delay: 250,
+            data: function (params) {
+                return {
+                    searchTerm: params.term // search term
+                };
+            },
+            processResults: function (response) {
+                return {
+                    results: response
+                };
+            },
+            cache: true
+        }
+    });
     $('#job').select2({width: '100%'});
 
     $('#customer').change(function() {
@@ -295,6 +322,10 @@ $(document).ready(function() {
             });
             getBomlist(jobID, '');
         }
+    });
+
+    $('#tablecustomer').on('change', function () {
+        table.draw();
     });
     //Add List
     // $('#BtnAdd').click(function() {
@@ -425,7 +456,7 @@ $(document).ready(function() {
         }
     });
 
-    $('#datatable').DataTable({
+    var table = $('#datatable').DataTable({
         "destroy": true,
         "processing": true,
         "serverSide": true,
@@ -468,6 +499,7 @@ $(document).ready(function() {
             "data": function (d) {
                 return $.extend({}, d, {
                     "company_id": '<?php echo ($_SESSION['company_id']); ?>',
+                    "customerfilter": $('#tablecustomer').val()
                 });
             }
         },

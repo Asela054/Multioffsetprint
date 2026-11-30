@@ -63,6 +63,10 @@ require('ssp.customized.class.php' );
 
 $companyid=$_SESSION['company_id'];
 $branchid=$_SESSION['branch_id'];
+$customerfilter='';
+if(!empty($_POST['customerfilter'])):
+    $customerfilter=" AND `u`.`tbl_customer_idtbl_customer` = '".$_POST["customerfilter"]."'";
+endif;
 
 $joinQuery = "FROM (
                 SELECT 
@@ -80,7 +84,7 @@ $joinQuery = "FROM (
                 FROM `tbl_customerinquiry` AS `u` 
                 JOIN `tbl_customerinquiry_detail` AS `ua` ON (`ua`.`tbl_customerinquiry_idtbl_customerinquiry` = `u`.`idtbl_customerinquiry`)
                 JOIN `tbl_customer` AS `ub` ON (`ub`.`idtbl_customer` = `u`.`tbl_customer_idtbl_customer`)
-                WHERE `u`.`status` IN (1, 2) AND `u`.`tbl_company_idtbl_company` = '$companyid'
+                WHERE `u`.`status` IN (1, 2) AND `u`.`tbl_company_idtbl_company` = '$companyid'".$customerfilter."
                 GROUP BY `u`.`idtbl_customerinquiry`
               ) AS derived_table";
 

@@ -1405,6 +1405,14 @@ class Materialallocationinfo extends CI_Model{
 
 		$respondother=$this->db->get();
 
+        $this->db->select('tbl_jobcard_return_material.sectiontype, tbl_jobcard_return_material.returndate, tbl_jobcard_return_material.batchno, tbl_jobcard_return_material.returnqty, tbl_print_material_info.materialname');
+        $this->db->from('tbl_jobcard_return_material');
+        $this->db->join('tbl_print_material_info', 'tbl_print_material_info.idtbl_print_material_info = tbl_jobcard_return_material.tbl_print_material_info_idtbl_print_material_info', 'left');
+        $this->db->where('tbl_jobcard_return_material.status', 1);
+        $this->db->where('tbl_jobcard_return_material.approvedstatus', 1);
+        $this->db->where('tbl_jobcard_return_material.tbl_jobcard_idtbl_jobcard', $recordID);
+        $respondreturn=$this->db->get();
+
         $html='';
         $html.='
         <div class="row">
@@ -1424,23 +1432,35 @@ class Materialallocationinfo extends CI_Model{
                     <th>Batch No</th>
                     <th>Issue Qty</th>
                 </tr>
-            </thead>';
-            foreach($respondmaterial->result() as $rowmaterialdata){
-            $html.='
-            <tbody>
-                <tr class="'.($rowmaterialdata->issuestatus == 2 ? 'table-primary' : '').'">
-                    <td>'.$rowmaterialdata->materialby.'</td>
-                    <td>'.$rowmaterialdata->materialname.' ('.$rowmaterialdata->issuedate.')</td>
-                    <td>'.$rowmaterialdata->cutsize.'</td>
-                    <td>'.$rowmaterialdata->cutups.'</td>
-                    <td>'.$rowmaterialdata->upspersheet.'</td>
-                    <td>'.$rowmaterialdata->batchno.'</td>
-                    <td>'.$rowmaterialdata->issueqty.'</td>
-                </tr>
-            </tbody>
-            ';
-            }
-        $html.='</table>
+            </thead>
+            <tbody>';
+                foreach($respondmaterial->result() as $rowmaterialdata){
+                    $html.='
+                    <tr class="'.($rowmaterialdata->issuestatus == 2 ? 'table-primary' : '').'">
+                        <td>'.$rowmaterialdata->materialby.'</td>
+                        <td>'.$rowmaterialdata->materialname.' ('.$rowmaterialdata->issuedate.')</td>
+                        <td>'.$rowmaterialdata->cutsize.'</td>
+                        <td>'.$rowmaterialdata->cutups.'</td>
+                        <td>'.$rowmaterialdata->upspersheet.'</td>
+                        <td>'.$rowmaterialdata->batchno.'</td>
+                        <td>'.$rowmaterialdata->issueqty.'</td>
+                    </tr>';
+                }
+                foreach($respondreturn->result() as $returnmanterial){ if($returnmanterial->sectiontype==1){
+                    $html.='
+                    <tr class="table-danger">
+                        <td>&nbsp;</td>
+                        <td>'.$returnmanterial->materialname.' ('.$returnmanterial->returndate.')</td>
+                        <td>&nbsp;</td>
+                        <td>&nbsp;</td>
+                        <td>&nbsp;</td>
+                        <td>'.$returnmanterial->batchno.'</td>
+                        <td>('.$returnmanterial->returnqty.')</td>
+                    </tr>
+                    ';
+                }}
+            $html.='</tbody>
+        </table>
         <h6 class="small title-style"><span>Printing Section</span></h6>
         <table class="table table-striped table-bordered table-sm small w-100 nowrap">
             <thead>
@@ -1453,10 +1473,10 @@ class Materialallocationinfo extends CI_Model{
                     <th>Batch No</th>
                     <th>Issue Qty</th>
                 </tr>
-            </thead>';
-            foreach($respondcolor->result() as $rowrespondcolordata){
-            $html.='
-            <tbody>
+            </thead>
+            <tbody>';
+                foreach($respondcolor->result() as $rowrespondcolordata){
+                $html.='
                 <tr class="'.($rowrespondcolordata->issuestatus == 2 ? 'table-primary' : '').'">
                     <td>'.$rowrespondcolordata->colormaterialby.'</td>
                     <td>'.$rowrespondcolordata->colortype.'</td>
@@ -1465,11 +1485,23 @@ class Materialallocationinfo extends CI_Model{
                     <td>'.$rowrespondcolordata->remark.'</td>
                     <td>'.$rowrespondcolordata->batchno.'</td>
                     <td>'.$rowrespondcolordata->issueqty.'</td>
-                </tr>
-            </tbody>
-            ';
-            }
-        $html.='</table>
+                </tr>';
+                }
+                foreach($respondreturn->result() as $returncolor){ if($returncolor->sectiontype==2){
+                    $html.='
+                    <tr class="table-danger">
+                        <td>&nbsp;</td>
+                        <td>'.$returncolor->materialname.' ('.$returncolor->returndate.')</td>
+                        <td>&nbsp;</td>
+                        <td>&nbsp;</td>
+                        <td>&nbsp;</td>
+                        <td>'.$returncolor->batchno.'</td>
+                        <td>('.$returncolor->returnqty.')</td>
+                    </tr>
+                    ';
+                }}
+            $html.='</tbody>
+        </table>
         <h6 class="small title-style"><span>Coating Section</span></h6>
         <table class="table table-striped table-bordered table-sm small w-100 nowrap">
             <thead>
@@ -1482,23 +1514,35 @@ class Materialallocationinfo extends CI_Model{
                     <th>Batch No</th>
                     <th>Issue Qty(KG)</th>
                 </tr>
-            </thead>';
-            foreach($respondvarnish->result() as $rowvarnishdata){
-            $html.='
-            <tbody>
-                <tr class="'.($rowvarnishdata->issuestatus == 2 ? 'table-primary' : '').'">
-                    <td>'.$rowvarnishdata->varnish.'</td>
-                    <td>'.$rowvarnishdata->glossmatt.'</td>
-                    <td>'.$rowvarnishdata->fullspot.'</td>
-                    <td>'.$rowvarnishdata->materialname.' ('.$rowvarnishdata->issuedate.')</td>
-                    <td>'.$rowvarnishdata->varnishQty.'</td>
-                    <td>'.$rowvarnishdata->batchno.'</td>
-                    <td>'.$rowvarnishdata->issueqty.'</td>
-                </tr>
-            </tbody>
-            ';
-            }
-        $html.='</table>
+            </thead>
+            <tbody>';
+                foreach($respondvarnish->result() as $rowvarnishdata){
+                $html.='
+                    <tr class="'.($rowvarnishdata->issuestatus == 2 ? 'table-primary' : '').'">
+                        <td>'.$rowvarnishdata->varnish.'</td>
+                        <td>'.$rowvarnishdata->glossmatt.'</td>
+                        <td>'.$rowvarnishdata->fullspot.'</td>
+                        <td>'.$rowvarnishdata->materialname.' ('.$rowvarnishdata->issuedate.')</td>
+                        <td>'.$rowvarnishdata->varnishQty.'</td>
+                        <td>'.$rowvarnishdata->batchno.'</td>
+                        <td>'.$rowvarnishdata->issueqty.'</td>
+                    </tr>';
+                }
+                foreach($respondreturn->result() as $returnvarnish){ if($returnvarnish->sectiontype==3){
+                    $html.='
+                    <tr class="table-danger">
+                        <td>&nbsp;</td>
+                        <td>'.$returnvarnish->materialname.' ('.$returnvarnish->returndate.')</td>
+                        <td>&nbsp;</td>
+                        <td>&nbsp;</td>
+                        <td>&nbsp;</td>
+                        <td>'.$returnvarnish->batchno.'</td>
+                        <td>('.$returnvarnish->returnqty.')</td>
+                    </tr>
+                    ';
+                }}
+            $html.='</tbody>
+        </table>
         <h6 class="small title-style"><span>Foiling Section</span></h6>
         <table class="table table-striped table-bordered table-sm small w-100 nowrap">
             <thead>
@@ -1511,10 +1555,10 @@ class Materialallocationinfo extends CI_Model{
                     <th>Batch No</th>
                     <th>Issue Qty</th>
                 </tr>
-            </thead>';
-            foreach($respondfoiling->result() as $rowfoilingdata){
-            $html.='
-            <tbody>
+            </thead>
+            <tbody>';
+                foreach($respondfoiling->result() as $rowfoilingdata){
+                $html.='
                 <tr class="'.($rowfoilingdata->issuestatus == 2 ? 'table-primary' : '').'">
                     <td>'.$rowfoilingdata->foilmaterialby.'</td>
                     <td>'.$rowfoilingdata->materialname.' ('.$rowfoilingdata->issuedate.')</td>
@@ -1523,11 +1567,23 @@ class Materialallocationinfo extends CI_Model{
                     <td>'.$rowfoilingdata->qty.'</td>
                     <td>'.$rowfoilingdata->batchno.'</td>
                     <td>'.$rowfoilingdata->issueqty.'</td>
-                </tr>
-            </tbody>
-            ';
-            }
-        $html.='</table>
+                </tr>';
+                }
+                foreach($respondreturn->result() as $returnfoil){ if($returnfoil->sectiontype==4){
+                    $html.='
+                    <tr class="table-danger">
+                        <td>&nbsp;</td>
+                        <td>'.$returnfoil->materialname.' ('.$returnfoil->returndate.')</td>
+                        <td>&nbsp;</td>
+                        <td>&nbsp;</td>
+                        <td>&nbsp;</td>
+                        <td>'.$returnfoil->batchno.'</td>
+                        <td>('.$returnfoil->returnqty.')</td>
+                    </tr>
+                    ';
+                }}
+            $html.='</tbody>
+        </table>
         <h6 class="small title-style"><span>Lamination Section</span></h6>
         <table class="table table-striped table-bordered table-sm small w-100 nowrap">
             <thead>
@@ -1540,10 +1596,10 @@ class Materialallocationinfo extends CI_Model{
                     <th>Batch No</th>
                     <th>Issue Qty</th>
                 </tr>
-            </thead>';
-            foreach($respondlamination->result() as $rowrespondlaminationdata){
-            $html.='
-            <tbody>
+            </thead>
+            <tbody>';
+                foreach($respondlamination->result() as $rowrespondlaminationdata){
+                $html.='
                 <tr class="'.($rowrespondlaminationdata->issuestatus == 2 ? 'table-primary' : '').'">
                     <td>'.$rowrespondlaminationdata->lamination.'</td>
                     <td>'.$rowrespondlaminationdata->materialname.' ('.$rowrespondlaminationdata->issuedate.')</td>
@@ -1552,11 +1608,23 @@ class Materialallocationinfo extends CI_Model{
                     <td>'.$rowrespondlaminationdata->lamination_qty.'</td>
                     <td>'.$rowrespondlaminationdata->batchno.'</td>
                     <td>'.$rowrespondlaminationdata->issueqty.'</td>
-                </tr>
-            </tbody>
-            ';
-            }
-        $html.='</table>
+                </tr>';
+                }
+                foreach($respondreturn->result() as $returnlamination){ if($returnlamination->sectiontype==5){
+                    $html.='
+                    <tr class="table-danger">
+                        <td>&nbsp;</td>
+                        <td>'.$returnlamination->materialname.' ('.$returnlamination->returndate.')</td>
+                        <td>&nbsp;</td>
+                        <td>&nbsp;</td>
+                        <td>&nbsp;</td>
+                        <td>'.$returnlamination->batchno.'</td>
+                        <td>('.$returnlamination->returnqty.')</td>
+                    </tr>
+                    ';
+                }}
+            $html.='</tbody>
+        </table>
         <h6 class="small title-style"><span>Pasting Section</span></h6>
         <table class="table table-striped table-bordered table-sm small w-100 nowrap">
             <thead>
@@ -1569,10 +1637,10 @@ class Materialallocationinfo extends CI_Model{
                     <th>Batch No</th>
                     <th>Issue Qty</th>
                 </tr>
-            </thead>';
-            foreach($respondpasting->result() as $rowpastingdata){
-            $html.='
-            <tbody>
+            </thead>
+            <tbody>';
+                foreach($respondpasting->result() as $rowpastingdata){
+                $html.='
                 <tr class="'.($rowpastingdata->issuestatus == 2 ? 'table-primary' : '').'">
                     <td>'.$rowpastingdata->materialname.' ('.$rowpastingdata->issuedate.')</td>
                     <td>'.$rowpastingdata->machine.'</td>
@@ -1581,11 +1649,23 @@ class Materialallocationinfo extends CI_Model{
                     <td>'.$rowpastingdata->pasteqty.'</td>
                     <td>'.$rowpastingdata->batchno.'</td>
                     <td>'.$rowpastingdata->issueqty.'</td>
-                </tr>
-            </tbody>
-            ';
-            }
-        $html.='</table>
+                </tr>';
+                }
+                foreach($respondreturn->result() as $returnpasting){ if($returnpasting->sectiontype==6){
+                    $html.='
+                    <tr class="table-danger">
+                        <td>&nbsp;</td>
+                        <td>'.$returnpasting->materialname.' ('.$returnpasting->returndate.')</td>
+                        <td>&nbsp;</td>
+                        <td>&nbsp;</td>
+                        <td>&nbsp;</td>
+                        <td>'.$returnpasting->batchno.'</td>
+                        <td>('.$returnpasting->returnqty.')</td>
+                    </tr>
+                    ';
+                }}
+            $html.='</tbody>
+        </table>
         <h6 class="small title-style"><span>Die Cutting Section</span></h6>
         <table class="table table-striped table-bordered table-sm small w-100 nowrap">
             <thead>
@@ -1597,10 +1677,10 @@ class Materialallocationinfo extends CI_Model{
                     <th>Die cutting By</th>
                     <th>Embossing</th>
                 </tr>
-            </thead>';
-            foreach($responddiecut->result() as $rowresponddiecutdata){
-            $html.='
-            <tbody>
+            </thead>
+            <tbody>';
+                foreach($responddiecut->result() as $rowresponddiecutdata){
+                $html.='
                 <tr>
                     <td>'.$rowresponddiecutdata->channel.'</td>
                     <td>'.$rowresponddiecutdata->board.'</td>
@@ -1608,11 +1688,10 @@ class Materialallocationinfo extends CI_Model{
                     <td>'.$rowresponddiecutdata->qty.'</td>
                     <td>'.$rowresponddiecutdata->diecutby.'</td>
                     <td>'.$rowresponddiecutdata->embossby.'</td>
-                </tr>
-            </tbody>
-            ';
-            }
-        $html.='</table>
+                </tr>';
+                }
+            $html.='</tbody>
+        </table>
         <h6 class="small title-style"><span>Rimming Section</span></h6>
         <table class="table table-striped table-bordered table-sm small w-100 nowrap">
             <thead>
@@ -1626,10 +1705,10 @@ class Materialallocationinfo extends CI_Model{
                     <th>Batch No</th>
                     <th>Issue Qty</th>
                 </tr>
-            </thead>';
-            foreach($respondrimming->result() as $rowrespondrimmingdata){
-            $html.='
-            <tbody>
+            </thead>
+            <tbody>';
+                foreach($respondrimming->result() as $rowrespondrimmingdata){
+                $html.='
                 <tr class="'.($rowrespondrimmingdata->issuestatus == 2 ? 'table-primary' : '').'">
                     <td>'.$rowrespondrimmingdata->rimmingby.'</td>
                     <td>'.$rowrespondrimmingdata->rimming.'</td>
@@ -1639,11 +1718,23 @@ class Materialallocationinfo extends CI_Model{
                     <td>'.$rowrespondrimmingdata->qty.'</td>
                     <td>'.$rowrespondrimmingdata->batchno.'</td>
                     <td>'.$rowrespondrimmingdata->issueqty.'</td>
-                </tr>
-            </tbody>
-            ';
-            }
-        $html.='</table>
+                </tr>';
+                }
+                foreach($respondreturn->result() as $returnrim){ if($returnrim->sectiontype==7){
+                    $html.='
+                    <tr class="table-danger">
+                        <td>&nbsp;</td>
+                        <td>'.$returnrim->materialname.' ('.$returnrim->returndate.')</td>
+                        <td>&nbsp;</td>
+                        <td>&nbsp;</td>
+                        <td>&nbsp;</td>
+                        <td>'.$returnrim->batchno.'</td>
+                        <td>('.$returnrim->returnqty.')</td>
+                    </tr>
+                    ';
+                }}
+            $html.='</tbody>
+        </table>
         <h6 class="small title-style"><span>Other Section</span></h6>
         <table class="table table-striped table-bordered table-sm small w-100 nowrap">
             <thead>
@@ -1657,10 +1748,10 @@ class Materialallocationinfo extends CI_Model{
                     <th>Creasing</th>
                     <th>Threading</th>
                 </tr>
-            </thead>';
-            foreach($respondother->result() as $rowrespondotherdata){
-            $html.='
-            <tbody>
+            </thead>
+            <tbody>';
+                foreach($respondother->result() as $rowrespondotherdata){
+                $html.='
                 <tr>
                     <td>'.$rowrespondotherdata->perfoating.'</td>
                     <td>'.$rowrespondotherdata->gattering.'</td>
@@ -1670,11 +1761,10 @@ class Materialallocationinfo extends CI_Model{
                     <td>'.$rowrespondotherdata->padding.'</td>
                     <td>'.$rowrespondotherdata->creasing.'</td>
                     <td>'.$rowrespondotherdata->threading.'</td>
-                </tr>
-            </tbody>
-            ';
-            }
-        $html.='</table>
+                </tr>';
+                }
+            $html.='</tbody>
+        </table>
         ';
 
         echo $html;
@@ -2042,6 +2132,14 @@ class Materialallocationinfo extends CI_Model{
 
 		$respondother=$this->db->get();
 
+        $this->db->select('tbl_jobcard_return_material.sectiontype, tbl_jobcard_return_material.returndate, tbl_jobcard_return_material.batchno, tbl_jobcard_return_material.returnqty, tbl_print_material_info.materialname');
+        $this->db->from('tbl_jobcard_return_material');
+        $this->db->join('tbl_print_material_info', 'tbl_print_material_info.idtbl_print_material_info = tbl_jobcard_return_material.tbl_print_material_info_idtbl_print_material_info', 'left');
+        $this->db->where('tbl_jobcard_return_material.status', 1);
+        $this->db->where('tbl_jobcard_return_material.approvedstatus', 1);
+        $this->db->where('tbl_jobcard_return_material.tbl_jobcard_idtbl_jobcard', $recordID);
+        $respondreturn=$this->db->get();
+
         $html = '<!DOCTYPE html>
         <html lang="en">
         <head>
@@ -2176,10 +2274,10 @@ class Materialallocationinfo extends CI_Model{
                                         <th style="font-size: 12px;text-align: center;">Batch No</th>
                                         <th style="font-size: 12px;text-align: center;">Issue Qty</th>
                                     </tr>
-                                </thead>';
-                                foreach($respondmaterial->result() as $rowmaterialdata){
-                                $html.='
-                                <tbody>
+                                </thead>
+                                <tbody>';
+                                    foreach($respondmaterial->result() as $rowmaterialdata){
+                                    $html.='
                                     <tr>
                                         <td style="font-size: 12px;">'.$rowmaterialdata->materialby.'</td>
                                         <td style="font-size: 12px;">'.$rowmaterialdata->materialname.'</td>
@@ -2188,11 +2286,23 @@ class Materialallocationinfo extends CI_Model{
                                         <td style="font-size: 12px;text-align: center;">'.$rowmaterialdata->upspersheet.'</td>
                                         <td style="font-size: 12px;text-align: center;">'.$rowmaterialdata->batchno.'</td>
                                         <td style="font-size: 12px;text-align: center;">'.$rowmaterialdata->issueqty.'</td>
-                                    </tr>
-                                </tbody>
-                                ';
-                                }
-                            $html.='</table>
+                                    </tr>';
+                                    }
+                                    foreach($respondreturn->result() as $returnmanterial){ if($returnmanterial->sectiontype==1){
+                                        $html.='
+                                        <tr class="table-danger">
+                                            <td>&nbsp;</td>
+                                            <td>'.$returnmanterial->materialname.' ('.$returnmanterial->returndate.')</td>
+                                            <td>&nbsp;</td>
+                                            <td>&nbsp;</td>
+                                            <td>&nbsp;</td>
+                                            <td style="font-size: 12px;text-align: center;">'.$returnmanterial->batchno.'</td>
+                                            <td style="font-size: 12px;text-align: center;">('.$returnmanterial->returnqty.')</td>
+                                        </tr>
+                                        ';
+                                    }}
+                                $html.='</tbody>
+                            </table>
                         </td>
                     </tr>
                 </table>
@@ -2222,10 +2332,10 @@ class Materialallocationinfo extends CI_Model{
                                         <th style="text-align: center">Batch No</th>
                                         <th style="text-align: center">Issue Qty</th>
                                     </tr>
-                                </thead>';
-                                foreach($respondcolor->result() as $rowrespondcolordata){
-                                $html.='
-                                <tbody>
+                                </thead>
+                                <tbody>';
+                                    foreach($respondcolor->result() as $rowrespondcolordata){
+                                    $html.='
                                     <tr>
                                         <td>'.$rowrespondcolordata->colormaterialby.'</td>
                                         <td>'.$rowrespondcolordata->colortype.'</td>
@@ -2234,11 +2344,23 @@ class Materialallocationinfo extends CI_Model{
                                         <td>'.$rowrespondcolordata->remark.'</td>
                                         <td style="text-align: center">'.$rowrespondcolordata->batchno.'</td>
                                         <td style="text-align: center">'.$rowrespondcolordata->issueqty.'</td>
-                                    </tr>
-                                </tbody>
-                                ';
-                                }
-                            $html.='</table>
+                                    </tr>';
+                                    }
+                                    foreach($respondreturn->result() as $returncolor){ if($returncolor->sectiontype==2){
+                                        $html.='
+                                        <tr class="table-danger">
+                                            <td>&nbsp;</td>
+                                            <td>'.$returncolor->materialname.' ('.$returncolor->returndate.')</td>
+                                            <td>&nbsp;</td>
+                                            <td>&nbsp;</td>
+                                            <td>&nbsp;</td>
+                                            <td style="text-align: center">'.$returncolor->batchno.'</td>
+                                            <td style="text-align: center">('.$returncolor->returnqty.')</td>
+                                        </tr>
+                                        ';
+                                    }}
+                                $html.='</tbody>
+                            </table>
                         </td>
                     </tr>
                 </table>
@@ -2268,10 +2390,10 @@ class Materialallocationinfo extends CI_Model{
                                         <th style="font-size: 12px;text-align: center;">Batch No</th>
                                         <th style="font-size: 12px;text-align: center;">Issue Qty</th>
                                     </tr>
-                                </thead>';
-                                foreach($respondvarnish->result() as $rowvarnishdata){
-                                $html.='
-                                <tbody>
+                                </thead>
+                                <tbody>';
+                                    foreach($respondvarnish->result() as $rowvarnishdata){
+                                    $html.='
                                     <tr>
                                         <td>'.$rowvarnishdata->varnish.'</td>
                                         <td>'.$rowvarnishdata->glossmatt.'</td>
@@ -2280,11 +2402,23 @@ class Materialallocationinfo extends CI_Model{
                                         <td style="font-size: 12px;text-align: center;">'.$rowvarnishdata->varnishQty.'</td>
                                         <td style="font-size: 12px;text-align: center;">'.$rowvarnishdata->batchno.'</td>
                                         <td style="font-size: 12px;text-align: center;">'.$rowvarnishdata->issueqty.'</td>
-                                    </tr>
-                                </tbody>
-                                ';
-                                }
-                            $html.='</table>
+                                    </tr>';
+                                    }
+                                    foreach($respondreturn->result() as $returnvarnish){ if($returnvarnish->sectiontype==3){
+                                        $html.='
+                                        <tr class="table-danger">
+                                            <td>&nbsp;</td>
+                                            <td>'.$returnvarnish->materialname.' ('.$returnvarnish->returndate.')</td>
+                                            <td>&nbsp;</td>
+                                            <td>&nbsp;</td>
+                                            <td>&nbsp;</td>
+                                            <td style="font-size: 12px;text-align: center;">'.$returnvarnish->batchno.'</td>
+                                            <td style="font-size: 12px;text-align: center;">('.$returnvarnish->returnqty.')</td>
+                                        </tr>
+                                        ';
+                                    }}
+                                $html.='</tbody>
+                            </table>
                         </td>
                     </tr>
                 </table>
@@ -2314,10 +2448,10 @@ class Materialallocationinfo extends CI_Model{
                                         <th style="text-align: center">Batch No</th>
                                         <th style="text-align: center">Issue Qty</th>
                                     </tr>
-                                </thead>';
-                                foreach($respondfoiling->result() as $rowrespondfoilingdata){
-                                $html.='
-                                <tbody>
+                                </thead>
+                                <tbody>';
+                                    foreach($respondfoiling->result() as $rowrespondfoilingdata){
+                                    $html.='
                                     <tr>
                                         <td>'.$rowrespondfoilingdata->foilmaterialby.'</td>
                                         <td>'.$rowrespondfoilingdata->materialname.'</td>
@@ -2326,11 +2460,23 @@ class Materialallocationinfo extends CI_Model{
                                         <td style="text-align: center">'.$rowrespondfoilingdata->qty.'</td>
                                         <td style="text-align: center">'.$rowrespondfoilingdata->batchno.'</td>
                                         <td style="text-align: center">'.$rowrespondfoilingdata->issueqty.'</td>
-                                    </tr>
-                                </tbody>
-                                ';
-                                }
-                            $html.='</table>
+                                    </tr>';
+                                    }
+                                    foreach($respondreturn->result() as $returnfoil){ if($returnfoil->sectiontype==4){
+                                        $html.='
+                                        <tr class="table-danger">
+                                            <td>&nbsp;</td>
+                                            <td>'.$returnfoil->materialname.' ('.$returnfoil->returndate.')</td>
+                                            <td>&nbsp;</td>
+                                            <td>&nbsp;</td>
+                                            <td>&nbsp;</td>
+                                            <td style="text-align: center">'.$returnfoil->batchno.'</td>
+                                            <td style="text-align: center">('.$returnfoil->returnqty.')</td>
+                                        </tr>
+                                        ';
+                                    }}
+                                $html.='</tbody>
+                            </table>
                         </td>
                     </tr>
                 </table>
@@ -2360,10 +2506,10 @@ class Materialallocationinfo extends CI_Model{
                                         <th style="font-size: 12px;text-align: center;">Batch No</th>
                                         <th style="font-size: 12px;text-align: center;">Issue Qty</th>
                                     </tr>
-                                </thead>';
-                                foreach($respondlamination->result() as $rowrespondlaminationdata){
-                                $html.='
-                                <tbody>
+                                </thead>
+                                <tbody>';
+                                    foreach($respondlamination->result() as $rowrespondlaminationdata){
+                                    $html.='
                                     <tr>
                                         <td>'.$rowrespondlaminationdata->lamination.'</td>
                                         <td>'.$rowrespondlaminationdata->materialname.'</td>
@@ -2372,11 +2518,23 @@ class Materialallocationinfo extends CI_Model{
                                         <td style="font-size: 12px;text-align: center;">'.$rowrespondlaminationdata->lamination_qty.'</td>
                                         <td style="font-size: 12px;text-align: center;">'.$rowrespondlaminationdata->batchno.'</td>
                                         <td style="font-size: 12px;text-align: center;">'.$rowrespondlaminationdata->issueqty.'</td>
-                                    </tr>
-                                </tbody>
-                                ';
-                                }
-                            $html.='</table>
+                                    </tr>';
+                                    }
+                                    foreach($respondreturn->result() as $returnlamination){ if($returnlamination->sectiontype==5){
+                                        $html.='
+                                        <tr class="table-danger">
+                                            <td>&nbsp;</td>
+                                            <td>'.$returnlamination->materialname.' ('.$returnlamination->returndate.')</td>
+                                            <td>&nbsp;</td>
+                                            <td>&nbsp;</td>
+                                            <td>&nbsp;</td>
+                                            <td style="font-size: 12px;text-align: center;">'.$returnlamination->batchno.'</td>
+                                            <td style="font-size: 12px;text-align: center;">('.$returnlamination->returnqty.')</td>
+                                        </tr>
+                                        ';
+                                    }}
+                                $html.='</tbody>
+                            </table>
                         </td>
                     </tr>
                 </table>
@@ -2406,10 +2564,10 @@ class Materialallocationinfo extends CI_Model{
                                         <th style="text-align: center">Batch No</th>
                                         <th style="text-align: center">Issue Qty</th>
                                     </tr>
-                                </thead>';
-                                foreach($respondpasting->result() as $rowrespondpastingdata){
-                                $html.='
-                                <tbody>
+                                </thead>
+                                <tbody>';
+                                    foreach($respondpasting->result() as $rowrespondpastingdata){
+                                    $html.='
                                     <tr>
                                         <td>'.$rowrespondpastingdata->materialname.'</td>
                                         <td>'.$rowrespondpastingdata->machine.'</td>
@@ -2418,11 +2576,23 @@ class Materialallocationinfo extends CI_Model{
                                         <td style="text-align: center">'.$rowrespondpastingdata->pasteqty.'</td>
                                         <td style="text-align: center">'.$rowrespondpastingdata->batchno.'</td>
                                         <td style="text-align: center">'.$rowrespondpastingdata->issueqty.'</td>
-                                    </tr>
-                                </tbody>
-                                ';
-                                }
-                            $html.='</table>
+                                    </tr>';
+                                    }
+                                    foreach($respondreturn->result() as $returnpasting){ if($returnpasting->sectiontype==6){
+                                        $html.='
+                                        <tr class="table-danger">
+                                            <td>&nbsp;</td>
+                                            <td>'.$returnpasting->materialname.' ('.$returnpasting->returndate.')</td>
+                                            <td>&nbsp;</td>
+                                            <td>&nbsp;</td>
+                                            <td>&nbsp;</td>
+                                            <td style="text-align: center">'.$returnpasting->batchno.'</td>
+                                            <td style="text-align: center">('.$returnpasting->returnqty.')</td>
+                                        </tr>
+                                        ';
+                                    }}
+                                $html.='</tbody>
+                            </table>
                         </td>
                     </tr>
                 </table>
@@ -2451,10 +2621,10 @@ class Materialallocationinfo extends CI_Model{
                                         <th>Die cutting By</th>
                                         <th>Embossing</th>
                                     </tr>
-                                </thead>';
-                                foreach($responddiecut->result() as $rowresponddiecutdata){
-                                $html.='
-                                <tbody>
+                                </thead>
+                                <tbody>';
+                                    foreach($responddiecut->result() as $rowresponddiecutdata){
+                                    $html.='
                                     <tr>
                                         <td>'.$rowresponddiecutdata->channel.'</td>
                                         <td>'.$rowresponddiecutdata->board.'</td>
@@ -2462,11 +2632,10 @@ class Materialallocationinfo extends CI_Model{
                                         <td>'.$rowresponddiecutdata->qty.'</td>
                                         <td>'.$rowresponddiecutdata->diecutby.'</td>
                                         <td>'.$rowresponddiecutdata->embossby.'</td>
-                                    </tr>
-                                </tbody>
-                                ';
-                                }
-                            $html.='</table>
+                                    </tr>';
+                                    }
+                                $html.='</tbody>
+                            </table>
                         </td>
                     </tr>
                 </table>
@@ -2497,10 +2666,10 @@ class Materialallocationinfo extends CI_Model{
                                         <th style="font-size: 12px;text-align: center;">Batch No</th>
                                         <th style="font-size: 12px;text-align: center;">Issue Qty</th>
                                     </tr>
-                                </thead>';
-                                foreach($respondrimming->result() as $rowrespondrimmingdata){
-                                $html.='
-                                <tbody>
+                                </thead>
+                                <tbody>';
+                                    foreach($respondrimming->result() as $rowrespondrimmingdata){
+                                    $html.='
                                     <tr>
                                         <td>'.$rowrespondrimmingdata->rimmingby.'</td>
                                         <td>'.$rowrespondrimmingdata->rimming.'</td>
@@ -2510,11 +2679,23 @@ class Materialallocationinfo extends CI_Model{
                                         <td style="font-size: 12px;text-align: center;">'.$rowrespondrimmingdata->qty.'</td>
                                         <td style="font-size: 12px;text-align: center;">'.$rowrespondrimmingdata->batchno.'</td>
                                         <td style="font-size: 12px;text-align: center;">'.$rowrespondrimmingdata->issueqty.'</td>
-                                    </tr>
-                                </tbody>
-                                ';
-                                }
-                            $html.='</table>  
+                                    </tr>';
+                                    }
+                                    foreach($respondreturn->result() as $returnrim){ if($returnrim->sectiontype==7){
+                                        $html.='
+                                        <tr class="table-danger">
+                                            <td>&nbsp;</td>
+                                            <td>'.$returnrim->materialname.' ('.$returnrim->returndate.')</td>
+                                            <td>&nbsp;</td>
+                                            <td>&nbsp;</td>
+                                            <td>&nbsp;</td>
+                                            <td style="font-size: 12px;text-align: center;">'.$returnrim->batchno.'</td>
+                                            <td style="font-size: 12px;text-align: center;">('.$returnrim->returnqty.')</td>
+                                        </tr>
+                                        ';
+                                    }}
+                                $html.='</tbody>
+                            </table>  
                         </td>
                     </tr>
                 </table>
@@ -2545,10 +2726,10 @@ class Materialallocationinfo extends CI_Model{
                                         <th>Creasing</th>
                                         <th>Threading</th>
                                     </tr>
-                                </thead>';
-                                foreach($respondother->result() as $rowrespondotherdata){
-                                $html.='
-                                <tbody>
+                                </thead>
+                                <tbody>';
+                                    foreach($respondother->result() as $rowrespondotherdata){
+                                    $html.='
                                     <tr>
                                         <td>'.$rowrespondotherdata->perfoating.'</td>
                                         <td>'.$rowrespondotherdata->gattering.'</td>
@@ -2558,11 +2739,10 @@ class Materialallocationinfo extends CI_Model{
                                         <td>'.$rowrespondotherdata->padding.'</td>
                                         <td>'.$rowrespondotherdata->creasing.'</td>
                                         <td>'.$rowrespondotherdata->threading.'</td>
-                                    </tr>
-                                </tbody>
-                                ';
-                                }
-                            $html.='</table>
+                                    </tr>';
+                                    }
+                                $html.='</tbody>
+                            </table>
                         </td>
                     </tr>
                 </table>
