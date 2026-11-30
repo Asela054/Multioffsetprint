@@ -374,7 +374,7 @@ $(document).ready(function () {
 				}
             },
 			{
-				"data": "date"
+				"data": "issuedate"
 			},
 			{
 				"data": "company"
@@ -1138,6 +1138,12 @@ $(document).ready(function () {
             } 
         });
 	});
+	$('#dataTableReturn tbody').on('click', '.btnPrintPDF', async function() {
+		var id = $(this).attr('id');
+
+		var url = '<?php echo base_url() ?>Jobcardissuematerial/jobCardReturnNote/' + id;
+        window.open(url, '_blank');
+	});
 });
 
 $(document).on("click", ".btntableactionnoreload", async function () {
@@ -1243,6 +1249,8 @@ function getReturnInfo(jobcardID, deletecheck, accountcheck){
 				"data": null,
 				"render": function (data, type, full) {
 					var button = '';
+
+                    button+='<button type="button" class="btn btn-danger btn-sm btnPrintPDF mr-1" id="'+full['idtbl_jobcard_return_material']+'" data-toggle="tooltip" title="View & Print"><i class="fas fa-file-pdf"></i></button>';
 
 					if(accountcheck == 1 && full['approvedstatus'] == 0){
 						button+='<button type="button" id="'+full['idtbl_jobcard_return_material']+'" data-toggle="tooltip" title="Approve Return" class="btn btn-success btn-sm text-light btnReturnApprove mr-1"><i class="fas fa-check"></i></button>';

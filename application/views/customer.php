@@ -142,6 +142,13 @@ include "include/topnavbar.php";
                                         <input type="radio" id="bankpayementmethod" name="payementmethod" value="Bank" required>
                                         <label for="age2">Bank</label>
                                     </div>
+                                    <div class="form-group mb-1">
+                                        <label class="small font-weight-bold">FOC Status*</label><br>
+                                        <input type="radio" id="focstatus1" name="focstatus" value="1" required>
+                                        <label for="focstatus1">Yes</label>
+                                        <input type="radio" id="focstatus2" name="focstatus" value="0" checked>
+                                        <label for="focstatus2">No</label>
+                                    </div>
                                 </div>
                             </div>
                             <div class="row">
@@ -158,6 +165,7 @@ include "include/topnavbar.php";
                         <div class="row mt-3">
                             <div class="col-12">
                                 <hr>
+                                <span class="badge bg-success-soft px-2 mb-2">&nbsp;</span> FOC Customers
                                 <div class="scrollbar pb-3" id="style-2">
                                     <table class="table table-bordered table-striped table-sm nowrap" id="tblcustomer">
                                         <thead>
@@ -469,6 +477,11 @@ $(document).ready(function() {
                 }
             }
         ],
+        createdRow: function( row, data, dataIndex){
+			if(data['foc_status']==1){
+				$(row).addClass('bg-success-soft');
+			}
+		},
         drawCallback: function(settings) {
             $('[data-toggle="tooltip"]').tooltip();
         },
@@ -526,6 +539,10 @@ $(document).ready(function() {
                     } else {
                         $('#bstatusIncorporation').prop('checked', true);
                     }
+
+                    if(obj.foc_status == 1){$('#focstatus1').prop('checked', true);}
+                    else{$('#focstatus2').prop('checked', true);}
+
                     $('#recordOption').val('2');
                     $('#submitBtn').html('<i class="far fa-save"></i>&nbsp;Update');
                 }
