@@ -18,9 +18,9 @@ include "include/topnavbar.php";
 					</div>
 				</div>
 			</div>
-			<div class="container-fluid mt-2 p-2">
+			<div class="mt-2">
 				<div class="card">
-					<div class="card-body p-2">
+					<div class="card-body">
 						<div class="row">
 							<div class="col-sm-12 col-md-12 col-lg-4 col-xl-4">
 								<form id="createorderform" autocomplete="off">
@@ -33,6 +33,12 @@ include "include/topnavbar.php";
 
 									<div class="form-row mb-1">
 										<div class="col">
+											<label class="small font-weight-bold text-dark">Request Date*</label>
+											<input type="date" class="form-control form-control-sm" placeholder=""
+												name="reqdate" id="reqdate"
+												value="<?php echo date('Y-m-d') ?>" required>
+										</div>
+										<div class="col">
 											<label class="small font-weight-bold text-dark">Employee*</label>
 											<select class="form-control form-control-sm" name="employee"
 												id="employee" required>
@@ -43,6 +49,9 @@ include "include/topnavbar.php";
 												<?php } ?>
 											</select>
 										</div>
+									</div>
+
+									<div class="form-row mb-1">
 										<div class="col">
 											<label class="small font-weight-bold text-dark">Order Type*</label>
 											<select class="form-control form-control-sm" name="ordertype"
@@ -55,19 +64,30 @@ include "include/topnavbar.php";
 												<?php } ?>
 											</select>
 										</div>
+										<div class="col">
+											<label class="small font-weight-bold text-dark">Machine</label>
+											<select class="form-control form-control-sm" name="machine" id="machine"
+												>
+												<option value="">Select</option>
+												<?php foreach($machinelist->result() as $rowmachinelist){ ?>
+												<option value="<?php echo $rowmachinelist->idtbl_machine ?>">
+													<?php echo $rowmachinelist->machine ?></option>
+												<?php } ?>
+											</select>
+										</div>
 									</div>
 									<div id="ordertypeError" class="text-danger" style="display: none;">
 										Select only items related to one Order type per GRN equest!
 									</div>
 									<div class="form-row mb-1">
 										<div class="col">
-											<label class="small font-weight-bold text-dark">Machine</label>
-											<select class="form-control form-control-sm" name="machine" id="machine"
-												required>
+											<label class="small font-weight-bold text-dark">Vehicle</label>
+											<select class="form-control form-control-sm" name="vehicle" id="vehicle"
+												>
 												<option value="">Select</option>
-												<?php foreach($machinelist->result() as $rowmachinelist){ ?>
-												<option value="<?php echo $rowmachinelist->idtbl_machine ?>">
-													<?php echo $rowmachinelist->machine ?></option>
+												<?php foreach($vehiclelist->result() as $rowvehiclelist){ ?>
+												<option value="<?php echo $rowvehiclelist->idtbl_vehicle ?>">
+													<?php echo $rowvehiclelist->vehicle_type .'-' .$rowvehiclelist->vehicle_reg_no ?></option>
 												<?php } ?>
 											</select>
 										</div>
@@ -156,9 +176,11 @@ include "include/topnavbar.php";
 											<thead>
 												<tr>
 													<th>Request No.</th>
+													<th>Request Date</th>
 													<th>Employee</th>
 													<th>Order Type</th>
 													<th>Approve Status</th>
+													<th>Approved / Rejected By</th>
 													<th class="text-right">Actions</th>
 												</tr>
 											</thead>
@@ -190,10 +212,19 @@ include "include/topnavbar.php";
 
 					<div id="viewhtml"></div>
 				</div>
-				<!-- <div class="modal-footer">
-					<button type="button" id="printporder" class="btn btn-outline-primary btn-sm fa-pull-right"
-						<?php if($addcheck==0){echo 'disabled';} ?>><i class="far fa-save"></i>&nbsp;Print Internal Item Request</button>
-				</div> -->
+				<div class="modal-footer">
+					<div class="col-12 text-right">
+						<?php if($statuscheck==1){ ?>
+						<button id="btnapprovereject" class="btn btn-primary btn-sm px-3 mb-2">
+							<i class="fas fa-check mr-2"></i>Approve or Reject
+						</button>
+						<?php } ?>
+						<input type="hidden" name="grnreqid" id="grnreqid">
+					</div>
+					<div class="col-12 text-center">
+						<div id="alertdiv"></div>
+					</div>
+				</div>
 			</div>
 		</div>
 	</div>
@@ -284,10 +315,13 @@ include "include/topnavbar.php";
 			],
 			"columns": [
 				{
-					"data": "idtbl_grn_req",
+					"data": "ir_no",
 					"render": function(data, type, row) {
-						return "IR000" + data;
+						return data ? data : "IR000" + row.idtbl_grn_req;
 					}
+				},
+				{
+					"data": "reqdate"
 				},
 				{
 					"data": "empid",
@@ -307,6 +341,12 @@ include "include/topnavbar.php";
 					}
 				}, 
 				{
+					"data": "name",
+					"render": function(data, type, row) {
+						return data ? data : '-';
+					}
+				},
+				{
 					"targets": -1,
 					"className": 'text-right',
 					"data": null,
@@ -320,24 +360,10 @@ include "include/topnavbar.php";
 						}
 						button += '"><i class="fas fa-file-pdf mr-2"></i></a>';
 
-						button += '<button data-toggle="tooltip" data-placement="bottom" title="View Request" class="btn btn-dark btn-sm btnview mr-1" id="' + full[
-							'idtbl_grn_req'] + '"><i class="fas fa-eye"></i></button>';
-						if (full['confirmstatus'] == 1) {
-							button += '<button data-toggle="tooltip" data-placement="bottom" title="Active" class="btn btn-success btn-sm mr-1 ';
-							if (statuscheck != 1) {
-								button += 'd-none';
-							}
-							button += '"><i class="fas fa-check"></i></button>';
-						} else {
-							button +=
-								'<a href="<?php echo base_url() ?>Goodreceiverequest/Goodreceiverequeststatus/' +
-								full['idtbl_grn_req'] +
-								'/1" onclick="return handleConfirm(event, this.href)" target="_self" data-toggle="tooltip" data-placement="bottom" title="Approve" class="btn btn-danger btn-sm mr-1 ';
-							if (statuscheck != 1) {
-								button += 'd-none';
-							}
-							button += '"><i class="fas fa-times"></i></a>';
-						}
+						button += '<button data-toggle="tooltip" data-placement="bottom" title="View Request" ' +
+							'class="btn btn-dark btn-sm btnview mr-1" id="' + full['idtbl_grn_req'] + '" ' +
+							'confirm_status="' + full['confirmstatus'] + '">' +
+							'<i class="fas fa-eye"></i></button>';
 
 						return button;
 					}
@@ -349,20 +375,52 @@ include "include/topnavbar.php";
 		});
 		$('#dataTable tbody').on('click', '.btnview', function () {
 			var id = $(this).attr('id');
+			var confirmstatus = $(this).attr('confirm_status');
 			$('#procode').html(id);
+			$('#grnreqid').val(id);
+
 			$.ajax({
 				type: "POST",
-				data: {
-					recordID: id
-				},
+				data: { recordID: id },
 				url: '<?php echo base_url() ?>Goodreceiverequest/Grnorderview',
-				success: function (result) { //alert(result);
-
+				success: function (result) {
 					$('#porderviewmodal').modal('show');
 					$('#viewhtml').html(result);
+
+					if (confirmstatus > 0) {
+						$('#btnapprovereject').addClass('d-none').prop('disabled', true);
+						if (confirmstatus == 1) {
+							$('#alertdiv').html('<div class="alert alert-success" role="alert"><i class="fas fa-check-circle mr-2"></i> Request approved</div>');
+						} else if (confirmstatus == 2) {
+							$('#alertdiv').html('<div class="alert alert-danger" role="alert"><i class="fas fa-times-circle mr-2"></i> Request rejected</div>');
+						}
+					} else {
+						$('#alertdiv').html('');
+						$('#btnapprovereject').removeClass('d-none').prop('disabled', false);
+					}
 				}
 			});
+		});
 
+		$('#porderviewmodal').on('hidden.bs.modal', function () {
+			$('#alertdiv').html('');
+			$('#btnapprovereject').removeClass('d-none').prop('disabled', false);
+		});
+
+		$('#btnapprovereject').click(function () {
+			Swal.fire({
+				title: "Do you want to approve this Internal Item Request?",
+				showDenyButton: true,
+				showCancelButton: true,
+				confirmButtonText: "Approve",
+				denyButtonText: "Reject"
+			}).then((result) => {
+				if (result.isConfirmed) {
+					approvejob(1);
+				} else if (result.isDenied) {
+					approvejob(2);
+				}
+			});
 		});
 
 		$("#product").select2({
@@ -455,11 +513,13 @@ include "include/topnavbar.php";
 					console.log("tableorder");
 					console.log(jsonObj);
 
+					var reqdate = $('#reqdate').val();
 					var employee = $('#employee').val();
 					var reason = $('#reason').val();
 					var company = $('#company').val();
 					var ordertype = $('#ordertype').val();
 					var machine = $('#machine').val();
+					var vehicle = $('#vehicle').val();
 
 					Swal.fire({
 						title: "",
@@ -477,9 +537,11 @@ include "include/topnavbar.php";
 								type: "POST",
 								data: {
 									tableData: jsonObj,
+									reqdate: reqdate,
 									employee: employee,
 									ordertype: ordertype,
 									machine: machine,
+									vehicle: vehicle,
 									reason: reason,
 									company: company,
 
@@ -523,6 +585,44 @@ include "include/topnavbar.php";
 				}
 		});
 	});
+
+	function approvejob(confirmnot) {
+		Swal.fire({
+			title: '',
+			html: '<div class="div-spinner"><div class="custom-loader"></div></div>',
+			allowOutsideClick: false,
+			showConfirmButton: false,
+			backdrop: 'rgba(255, 255, 255, 0.5)',
+			customClass: { popup: 'fullscreen-swal' },
+			didOpen: () => {
+				document.body.style.overflow = 'hidden';
+
+				$.ajax({
+					type: "POST",
+					data: {
+						grnreqid: $('#grnreqid').val(),
+						confirmnot: confirmnot
+					},
+					url: '<?php echo base_url() ?>Goodreceiverequest/Approvestatus',
+					success: function (result) {
+						Swal.close();
+						document.body.style.overflow = 'auto';
+						var obj = JSON.parse(result);
+						if (obj.status == 1) {
+							actionreload(obj.action);
+						} else {
+							action(obj.action);
+						}
+					},
+					error: function () {
+						Swal.close();
+						document.body.style.overflow = 'auto';
+						Swal.fire({ icon: 'error', title: 'Error', text: 'Something went wrong. Please try again later.' });
+					}
+				});
+			}
+		});
+	}
 
 	function deactive_confirm() {
 		return confirm("Are you sure you want to deactive this?");

@@ -194,6 +194,7 @@
 		$ordertype = $this->input->post('ordertype');
 		$servicetype = $this->input->post('servicetype');
 		$reqdate = $this->input->post('date');
+		$remark = $this->input->post('remark');
 		// newexist_status is no longer a header-level field — it now comes in per row via tableData (col_6)
 	
 		$recordOption = $this->input->post('recordOption');
@@ -205,6 +206,7 @@
 				'confirmstatus' => '0',
 				'status' => '1',
 				'porderconfirm' => '0',
+				'remark' => $remark,
 				'insertdatetime' => $updatedatetime,
 				'tbl_user_idtbl_user' => $userID,
 				'tbl_material_group_idtbl_material_group' => $ordertype,
@@ -333,7 +335,7 @@
 	public function Purchaseorderview() {
 		$recordID=$this->input->post('recordID');
 
-		$this->db->select('tbl_print_porder_req_detail.*,tbl_print_porder_req.tbl_material_group_idtbl_material_group,tbl_measurements.measure_type ');
+		$this->db->select('tbl_print_porder_req_detail.*,tbl_print_porder_req.tbl_material_group_idtbl_material_group,tbl_print_porder_req.remark,tbl_measurements.measure_type ');
 		$this->db->from('tbl_print_porder_req_detail');
 		$this->db->join('tbl_measurements', 'tbl_measurements.idtbl_mesurements = tbl_print_porder_req_detail.tbl_measurements_idtbl_measurements', 'left');
 		$this->db->join('tbl_print_porder_req', 'tbl_print_porder_req.idtbl_print_porder_req = tbl_print_porder_req_detail.tbl_print_porder_req_idtbl_print_porder_req', 'left');
@@ -366,7 +368,12 @@
 		}
 
 		$html.='</tbody>
-        </table></div></div>';
+        </table>
+		<div class="form-group">
+			<label class="small font-weight-bold text-dark">Remark : </label>
+			'.$roworderinfo->remark.'
+		</div>
+		</div></div>';
 
 		echo $html;
 	}

@@ -15,6 +15,7 @@ class Goodreceiverequest extends CI_Controller {
 		$result['locationlist']=$this->Goodreceiverequestinfo->Getlocation();
 		$result['measurelist']=$this->Goodreceiverequestinfo->Getmeasuretype();
 		$result['machinelist']=$this->Goodreceiverequestinfo->Getmachinelist();
+		$result['vehiclelist']=$this->Goodreceiverequestinfo->Getvehiclelist();
 		$this->load->view('goodreceiverequest',$result);
 	}
    
@@ -49,5 +50,9 @@ class Goodreceiverequest extends CI_Controller {
 	public function Printinvoice($x){
 		$this->load->model('Grnreqinfo');
         $result=$this->Grnreqinfo->Printinvoice($x);
+	}
+	public function Approvestatus(){
+		$this->load->model('Goodreceiverequestinfo');
+		$result=$this->Goodreceiverequestinfo->Approvestatus();
 	}
 }

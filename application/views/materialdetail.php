@@ -152,6 +152,28 @@ include "include/topnavbar.php";
                                 </form>
                             </div>
                             <div class="col-8">
+                                <div class="form-row mb-2">
+                                    <div class="col-5">
+                                        <label class="small font-weight-bold">Filter by Material Group</label>
+                                        <select class="form-control form-control-sm" id="filtergroup">
+                                            <option value="">All Groups</option>
+                                            <?php foreach($materialgroup->result() as $rowfiltergroup){ ?>
+                                            <option value="<?php echo $rowfiltergroup->idtbl_material_group ?>">
+                                                <?php echo $rowfiltergroup->group ?>
+                                            </option>
+                                            <?php } ?>
+                                        </select>
+                                    </div>
+                                    <div class="col-5">
+                                        <label class="small font-weight-bold">Filter by Material Category</label>
+                                        <select class="form-control form-control-sm" id="filtercategory">
+                                            <option value="">All Categories</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-2 d-flex align-items-end">
+                                        <button type="button" class="btn btn-secondary btn-sm btn-block" id="filterreset">Reset</button>
+                                    </div>
+                                </div>
                                 <div class="scrollbar pb-3" id="style-2">
                                     <table class="table table-bordered table-striped table-sm nowrap" id="dataTable">
                                         <thead>
@@ -261,10 +283,8 @@ $(document).ready(function() {
     var statuscheck = '<?php echo $statuscheck; ?>';
     var deletecheck = '<?php echo $deletecheck; ?>';
 
-    $('#dataTable').DataTable({
+    var table = $('#dataTable').DataTable({
         "destroy": true,
-        "processing": true,
-        "serverSide": true,
         dom: "<'row'<'col-sm-5'B><'col-sm-2'l><'col-sm-5'f>>" + "<'row'<'col-sm-12'tr>>" +
             "<'row'<'col-sm-5'i><'col-sm-7'p>>",
         responsive: true,
@@ -295,27 +315,24 @@ $(document).ready(function() {
                         .css('font-size', 'inherit');
                 },
             },
-            // 'csv', 'pdf', 'print'
         ],
         ajax: {
-            url: "<?php echo base_url() ?>scripts/materialdetaillist.php",
-            type: "POST", // you can use GET
+            url: "<?php echo base_url() ?>Materialdetail/Materialdetaillist",
+            type: "POST",
             "data": function(d) {
-                return $.extend({}, d, {
-                    "company_id": '<?php echo ($_SESSION['company_id']); ?>',
-                });
+                d.group_id = $('#filtergroup').val();
+                d.category_id = $('#filtercategory').val();
             }
         },
-        "order": [
-            [0, "desc"]
-        ],
+        "order": [],
         "columns": [
             {
-                    "data": null,
-                    "render": function(data, type, full, meta) {
-                        return meta.settings._iRecordsDisplay - meta.row;
-                    }
-                },
+                "data": null,
+                "orderable": false,
+                "render": function(data, type, full, meta) {
+                    return meta.row + meta.settings._iDisplayStart + 1;
+                }
+            },
             {
                 "data": "materialname"
             },
@@ -347,23 +364,23 @@ $(document).ready(function() {
                 "targets": -1,
                 "className": 'text-right',
                 "data": null,
+                "orderable": false,
                 "render": function(data, type, full) {
                     var button = '';
                     button += '<button data-toggle="tooltip" data-placement="bottom" title="Add UOM" class="btn btn-dark btn-sm btnview mr-1" id="' +
-                    	full['idtbl_print_material_info'] + '"><i class="fas fa-plus"></i></button>';
-                    button += '<button class="btn btn-primary btn-sm btnEdit mr-1 ';
-                        if(editcheck==1){
-							button+='<button type="button" data-toggle="tooltip" data-placement="bottom" title="Edit" class="btn btn-primary btn-sm btnEdit mr-1" id="'+full['idtbl_print_material_info']+'"><i class="fas fa-pen"></i></button>';
-						}
-                        if (full['status'] == 1 && statuscheck == 1) {
-                            button += '<button type="button" data-toggle="tooltip" data-placement="bottom" title="Active" data-url="Materialdetail/Materialdetailstatus/' + full['idtbl_print_material_info'] + '/2" data-actiontype="2" class="btn btn-success btn-sm mr-1 btntableaction"><i class="fas fa-check"></i></button>';
-                        } else if (full['status'] != 1 && statuscheck == 1) {
-                            button += '<button type="button" data-toggle="tooltip" data-placement="bottom" title="Deactive" data-url="Materialdetail/Materialdetailstatus/' + full['idtbl_print_material_info'] + '/1" data-actiontype="1" class="btn btn-warning btn-sm mr-1 btntableaction"><i class="fas fa-times"></i></button>';
-                        }
+                        full['idtbl_print_material_info'] + '"><i class="fas fa-plus"></i></button>';
+                    if (editcheck == 1) {
+                        button += '<button type="button" data-toggle="tooltip" data-placement="bottom" title="Edit" class="btn btn-primary btn-sm btnEdit mr-1" id="' + full['idtbl_print_material_info'] + '"><i class="fas fa-pen"></i></button>';
+                    }
+                    if (full['status'] == 1 && statuscheck == 1) {
+                        button += '<button type="button" data-toggle="tooltip" data-placement="bottom" title="Active" data-url="Materialdetail/Materialdetailstatus/' + full['idtbl_print_material_info'] + '/2" data-actiontype="2" class="btn btn-success btn-sm mr-1 btntableaction"><i class="fas fa-check"></i></button>';
+                    } else if (full['status'] != 1 && statuscheck == 1) {
+                        button += '<button type="button" data-toggle="tooltip" data-placement="bottom" title="Deactive" data-url="Materialdetail/Materialdetailstatus/' + full['idtbl_print_material_info'] + '/1" data-actiontype="1" class="btn btn-warning btn-sm mr-1 btntableaction"><i class="fas fa-times"></i></button>';
+                    }
 
-                        if (deletecheck == 1) {
-                            button += '<button type="button" data-toggle="tooltip" data-placement="bottom" title="Delete" data-url="Materialdetail/Materialdetailstatus/' + full['idtbl_print_material_info'] + '/3" data-actiontype="3" class="btn btn-danger btn-sm btntableaction"><i class="fas fa-trash-alt"></i></button>';
-                        }
+                    if (deletecheck == 1) {
+                        button += '<button type="button" data-toggle="tooltip" data-placement="bottom" title="Delete" data-url="Materialdetail/Materialdetailstatus/' + full['idtbl_print_material_info'] + '/3" data-actiontype="3" class="btn btn-danger btn-sm btntableaction"><i class="fas fa-trash-alt"></i></button>';
+                    }
 
                     return button;
                 }
@@ -372,6 +389,44 @@ $(document).ready(function() {
         drawCallback: function(settings) {
             $('[data-toggle="tooltip"]').tooltip();
         }
+    });
+
+    // Load categories for the filter: all of them, or only the chosen group's
+    function loadFilterCategories(groupid, reloadTable) {
+        $.ajax({
+            type: "POST",
+            data: { group_id: groupid },
+            url: '<?php echo base_url() ?>Materialdetail/Getmaterialcategoryfilter',
+            success: function(result) {
+                var obj = JSON.parse(result);
+                $('#filtercategory').empty().append('<option value="">All Categories</option>');
+                obj.forEach(function(item) {
+                    $('#filtercategory').append('<option value="' + item.idtbl_material_type + '">' + item.paper + '</option>');
+                });
+                if (reloadTable) {
+                    table.ajax.reload();
+                }
+            }
+        });
+    }
+
+    // Show every category when the page opens
+    loadFilterCategories('', false);
+
+    // Group filter: refresh the categories (which clears the category choice), then reload
+    $('#filtergroup').change(function() {
+        loadFilterCategories($(this).val(), true);
+    });
+
+    // Category filter
+    $('#filtercategory').change(function() {
+        table.ajax.reload();
+    });
+
+    // Reset both
+    $('#filterreset').click(function() {
+        $('#filtergroup').val('');
+        loadFilterCategories('', true);
     });
 
     var materialCategory;

@@ -40,18 +40,21 @@ $columns = array(
 	array( 'db' => '`dep`.`emp_id`', 'dt' => 'emp_id', 'field' => 'emp_id' ),
 	array( 'db' => '`u`.`status`', 'dt' => 'status', 'field' => 'status' ),
 	array( 'db' => '`u`.`tbl_grn_req_idtbl_grn_req`', 'dt' => 'tbl_grn_req_idtbl_grn_req', 'field' => 'tbl_grn_req_idtbl_grn_req' ),
+	array( 'db' => '`mc`.`machine`', 'dt' => 'machine', 'field' => 'machine' ),
+	array( 'db' => '`vh`.`vehicle_reg_no`', 'dt' => 'vehicle_reg_no', 'field' => 'vehicle_reg_no' ),
+
 	array(
-        'db' => "CONCAT(
-            CASE 
-                WHEN `u`.`approvestatus` = 1 THEN '<i class=\"fas fa-check text-success mr-2\"></i>Approved'
-                WHEN `u`.`approvestatus` = 2 THEN '<i class=\"fa fa-times text-danger mr-2\"></i>Rejected'
-                ELSE '<i class=\"fa fa-spinner text-warning mr-2\"></i>Pending'
-            END
-        )",
-        'dt' => 'approvestatus_display',
-        'field' => 'approvestatus_display',
-        'as' => 'approvestatus_display'
-		),
+		'db' => "CONCAT(
+			CASE 
+				WHEN `u`.`approvestatus` = 1 THEN '<i class=\"fas fa-check text-success mr-2\"></i>Approved'
+				WHEN `u`.`approvestatus` = 2 THEN '<i class=\"fa fa-times text-danger mr-2\"></i>Rejected'
+				ELSE '<i class=\"fa fa-spinner text-warning mr-2\"></i>Pending'
+			END
+		)",
+		'dt' => 'approvestatus_display',
+		'field' => 'approvestatus_display',
+		'as' => 'approvestatus_display'
+	),
 );
 
 // SQL server connection information
@@ -76,7 +79,10 @@ $companyID = $_POST['company_id'];
 $joinQuery = "FROM `tbl_print_issue` AS `u` 
 LEFT JOIN `tbl_location` AS `loc` ON (`loc`.`idtbl_location` = `u`.`location_id`) 
 LEFT JOIN `employees` AS `dep` ON (`dep`.`id` = `u`.`employee_id`)
-LEFT JOIN `tbl_material_group` AS `uc` ON (`uc`.`idtbl_material_group` = `u`.`ordertype`)";
+LEFT JOIN `tbl_material_group` AS `uc` ON (`uc`.`idtbl_material_group` = `u`.`ordertype`)
+LEFT JOIN `tbl_grn_req` AS `gr` ON (`gr`.`idtbl_grn_req` = `u`.`tbl_grn_req_idtbl_grn_req`)
+LEFT JOIN `tbl_machine` AS `mc` ON (`mc`.`idtbl_machine` = `gr`.`tbl_machine_idtbl_machine`)
+LEFT JOIN `tbl_vehicle` AS `vh` ON (`vh`.`idtbl_vehicle` = `gr`.`tbl_vehicle_idtbl_vehicle`)";
 
 $extraWhere = "`u`.`status` IN (1,2) AND `u`.`location_id`='$companyID'";
 

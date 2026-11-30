@@ -312,9 +312,9 @@ include "include/topnavbar.php";
     </div>
 </div>
 
-<!-- Modal of View Material -->
+<!-- Modal of View Material (product-wise) -->
 <div class="modal fade" id="tableModal" data-backdrop="static" data-keyboard="false" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-xl">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title" id="tableModalLabel">Print Material Stock</h5>
@@ -329,12 +329,9 @@ include "include/topnavbar.php";
                             <table class="table table-bordered table-striped nowrap w-100 table-sm small" id="dataTable">
                                 <thead>
                                     <tr>
-                                        <th>#ID</th>
-                                        <th>GRN Date</th>
-                                        <th>Suplier Name</th>
+                                        <th>Material Name</th>
                                         <th>Qty</th>
                                         <th>Unit Price</th>
-                                        <th>Material Name</th>
                                         <th>Total</th>
                                     </tr>
                                 </thead>
@@ -347,7 +344,7 @@ include "include/topnavbar.php";
     </div>
 </div>
 
-<!-- Modal Zero stock Product -->
+<!-- Modal Zero stock Product (product-wise) -->
 <div class="modal fade" id="tableModal4" data-backdrop="static" data-keyboard="false" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content">
@@ -364,12 +361,8 @@ include "include/topnavbar.php";
                             <table class="table table-bordered table-striped nowrap w-100 table-sm small" id="dataTable4">
                                 <thead>
                                     <tr>
-                                        <th>#ID</th>
-                                        <th>GRN Date</th>
-                                        <th>Suplier Name</th>
                                         <th>Material Name</th>
                                         <th>Qty</th>
-                                        <th>Unit Price</th>
                                     </tr>
                                 </thead>
                             </table>
@@ -381,7 +374,7 @@ include "include/topnavbar.php";
     </div>
 </div>
 
-<!-- Modal low stock Product -->
+<!-- Modal low stock Product (product-wise) -->
 <div class="modal fade" id="tableModal5" data-backdrop="static" data-keyboard="false" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content">
@@ -398,13 +391,9 @@ include "include/topnavbar.php";
                             <table class="table table-bordered table-striped nowrap w-100 table-sm small" id="dataTable5">
                                 <thead>
                                     <tr>
-                                        <th>#ID</th>
-                                        <th>GRN Date</th>
-                                        <th>Suplier Name</th>
                                         <th>Material Name</th>
                                         <th>Qty</th>
-                                        <th>Unit Price</th>
-                                        <th>Total</th>
+                                        <th>Reorder Level</th>
                                     </tr>
                                 </thead>
                             </table>
@@ -576,63 +565,49 @@ include "include/topnavbar.php";
 			dsLoadMonthly(dsMonthStr);
 		});
 
+		// Print Materials modal - product-wise (qty summed across GRNs)
 		$('#dataTable').DataTable({
 			"destroy": true,
-			"processing": true,
-			"serverSide": true,
 			ajax: {
-				url: "<?php echo base_url() ?>scripts/totalmateriallist.php",
-				type: "POST",
+				url: "<?php echo base_url() ?>Welcome/TotalMaterialList",
+				type: "POST"
 			},
-			"order": [[0, "desc"]],
+			"order": [[0, "asc"]],
 			"columns": [
-				{ "data": "idtbl_print_stock" },
-				{ "data": "grndate" },
-				{ "data": "suppliername" },
+				{ "data": "materialname" },
 				{ "data": "qty" },
 				{ "data": "unitprice" },
-				{ "data": "materialname" },
-				{ "data": "total" },
-			],
+				{ "data": "total" }
+			]
 		});
 
+		// Zero stock modal - products whose summed qty is 0
 		$('#dataTable4').DataTable({
 			"destroy": true,
-			"processing": true,
-			"serverSide": true,
 			ajax: {
-				url: "<?php echo base_url() ?>scripts/totalZeroProductlist.php",
-				type: "POST",
+				url: "<?php echo base_url() ?>Welcome/TotalZeroProductList",
+				type: "POST"
 			},
-			"order": [[0, "desc"]],
+			"order": [[0, "asc"]],
 			"columns": [
-				{ "data": "idtbl_print_stock" },
-				{ "data": "grndate" },
-				{ "data": "suppliername" },
 				{ "data": "materialname" },
-				{ "data": "qty" },
-				{ "data": "unitprice" },
-			],
+				{ "data": "qty" }
+			]
 		});
 
+		// Low stock modal - products whose summed qty is below reorder level
 		$('#dataTable5').DataTable({
 			"destroy": true,
-			"processing": true,
-			"serverSide": true,
 			ajax: {
-				url: "<?php echo base_url() ?>scripts/totallowProductlist.php",
-				type: "POST",
+				url: "<?php echo base_url() ?>Welcome/TotalLowProductList",
+				type: "POST"
 			},
-			"order": [[0, "desc"]],
+			"order": [[0, "asc"]],
 			"columns": [
-				{ "data": "idtbl_print_stock" },
-				{ "data": "grndate" },
-				{ "data": "suppliername" },
 				{ "data": "materialname" },
 				{ "data": "qty" },
-				{ "data": "unitprice" },
-				{ "data": "total" },
-			],
+				{ "data": "reorderlevel" }
+			]
 		});
 
 		$('#materialCard').on('click', function() { $('#tableModal').modal('show'); });

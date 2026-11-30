@@ -1226,4 +1226,26 @@
 				echo json_encode($obj);
 			}
 	}
+	public function Getstockinhand() {
+		$productID = $this->input->post('productID');
+		$companyID = $_SESSION['company_id'];
+
+		$this->db->select('SUM(tbl_print_stock.qty) AS stockqty, tbl_measurements.measure_type');
+		$this->db->from('tbl_print_stock');
+		$this->db->join('tbl_measurements', 'tbl_measurements.idtbl_mesurements = tbl_print_stock.measure_type_id', 'left');
+		$this->db->where('tbl_print_stock.status', 1);
+		$this->db->where('tbl_print_stock.tbl_print_material_info_idtbl_print_material_info', $productID);
+		$this->db->where('tbl_print_stock.tbl_company_idtbl_company', $companyID);
+		$this->db->group_by('tbl_print_stock.measure_type_id');
+		$query = $this->db->get();
+
+		$data = array();
+		foreach ($query->result() as $row) {
+			$data[] = array(
+				'qty'     => (float)$row->stockqty,
+				'measure' => $row->measure_type
+			);
+		}
+		echo json_encode($data);
+	}
 }

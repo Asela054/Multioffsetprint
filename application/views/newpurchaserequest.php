@@ -148,6 +148,10 @@ include "include/topnavbar.php";
             						</table>
             					</div>
             					<hr>
+                                <div class="form-group">
+                                    <label class="small font-weight-bold text-dark">Remark</label>
+                                    <textarea name="remark" id="remark" class="form-control form-control-sm"></textarea>
+                                </div>
             					<div class="form-group mt-2">
             						<button type="button" id="btncreateorder"
             							class="btn btn-primary btn-sm fa-pull-right"><i
@@ -697,6 +701,7 @@ $(document).ready(function() {
             company_id: $("#f_company_id").val(),
             branch_id: $("#f_branch_id").val(),
             date: $("#date").val(),
+            remark: $("#remark").val(),
             ordertype: $('#ordertype').val(),
             recordOption: $("#recordOption").val()
             // newexist_status removed from here — it now travels per-row inside tableData (col_6)

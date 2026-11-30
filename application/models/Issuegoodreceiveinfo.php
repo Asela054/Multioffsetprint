@@ -799,46 +799,46 @@ class Issuegoodreceiveinfo extends CI_Model{
 	public function Issuepdf($x){
 
 		$recordID = $x;
+		$companyID = $_SESSION['company_id'];
 
-		$this->db->select('tbl_print_issuedetail.*, tbl_print_issue.ordertype, tbl_order_type.type, tbl_location.location, employees.emp_id, employees.emp_name_with_initial, tbl_print_issue.idtbl_print_issue, tbl_print_material_info.materialname, tbl_measurements.measure_type');
-		$this->db->from('tbl_print_issuedetail');
-		$this->db->join('tbl_print_issue', 'tbl_print_issuedetail.tbl_print_issue_idtbl_print_issue = tbl_print_issue.idtbl_print_issue', 'left');
-		$this->db->join('tbl_order_type', 'tbl_print_issue.ordertype = tbl_order_type.idtbl_order_type', 'left');
-		$this->db->join('tbl_print_material_info', 'tbl_print_issuedetail.tbl_print_material_info_idtbl_print_material_info = tbl_print_material_info.idtbl_print_material_info', 'left');
-		$this->db->join('tbl_measurements', 'tbl_measurements.idtbl_mesurements = tbl_print_issuedetail.measure_type_id', 'left');
-		$this->db->join('tbl_location', 'tbl_print_issue.location_id = tbl_location.idtbl_location', 'left');
-		$this->db->join('employees', 'tbl_print_issue.employee_id = employees.id', 'left');
+		// Company details for header
+		$this->db->select('company, address1, address2');
+		$this->db->from('tbl_company');
+		$this->db->where('idtbl_company', $companyID);
+		$companyrow = $this->db->get()->row();
 
-		$this->db->where('tbl_print_issuedetail.tbl_print_issue_idtbl_print_issue', $recordID);
-		$this->db->where('tbl_print_issuedetail.status', 1);
+		// Header
+		$this->db->select('tbl_grn_req.idtbl_grn_req, tbl_grn_req.ir_no, tbl_grn_req.reqdate, tbl_grn_req.tbl_machine_idtbl_machine, tbl_grn_req.tbl_vehicle_idtbl_vehicle, employees.emp_id, employees.emp_name_with_initial, tbl_material_group.group AS ordertype, tbl_location.location, tbl_machine.machine, tbl_vehicle.vehicle_reg_no, tbl_vehicle_type.vehicle_type');
+		$this->db->from('tbl_grn_req');
+		$this->db->join('employees', 'employees.id = tbl_grn_req.employee_id', 'left');
+		$this->db->join('tbl_material_group', 'tbl_material_group.idtbl_material_group = tbl_grn_req.tbl_material_group_idtbl_material_group', 'left');
+		$this->db->join('tbl_location', 'tbl_location.idtbl_location = tbl_grn_req.company_id', 'left');
+		$this->db->join('tbl_machine', 'tbl_machine.idtbl_machine = tbl_grn_req.tbl_machine_idtbl_machine', 'left');
+		$this->db->join('tbl_vehicle', 'tbl_vehicle.idtbl_vehicle = tbl_grn_req.tbl_vehicle_idtbl_vehicle', 'left');
+		$this->db->join('tbl_vehicle_type', 'tbl_vehicle_type.idtbl_vehicle_type = tbl_vehicle.tbl_vehicle_type_idtbl_vehicle_type', 'left');
+		$this->db->where('tbl_grn_req.idtbl_grn_req', $recordID);
+		$header = $this->db->get()->row();
 
+		// Details
+		$this->db->select('tbl_grn_req_detail.qty, tbl_grn_req_detail.comment, tbl_print_material_info.materialname, tbl_measurements.measure_type');
+		$this->db->from('tbl_grn_req_detail');
+		$this->db->join('tbl_print_material_info', 'tbl_print_material_info.idtbl_print_material_info = tbl_grn_req_detail.tbl_material_id', 'left');
+		$this->db->join('tbl_measurements', 'tbl_measurements.idtbl_mesurements = tbl_grn_req_detail.tbl_measurements_id', 'left');
+		$this->db->where('tbl_grn_req_detail.tbl_grn_req_idtbl_grn_req', $recordID);
+		$this->db->where('tbl_grn_req_detail.status', 1);
 		$responddetail = $this->db->get();
 
-		$ordertype = '';
-		$location = '';
-		$name = '';
-		$empid = '';
-		$idtbl_print_issue = '';
+		$irno = !empty($header->ir_no) ? $header->ir_no : 'IR000' . $header->idtbl_grn_req;
+		$employee = $header->emp_name_with_initial . ' - ' . $header->emp_id;
+		$machine = (!empty($header->tbl_machine_idtbl_machine) && !empty($header->machine)) ? $header->machine : '';
+		$vehicle = (!empty($header->tbl_vehicle_idtbl_vehicle) && !empty($header->vehicle_reg_no)) ? $header->vehicle_type . ' - ' . $header->vehicle_reg_no : '';
 
-		if ($responddetail->num_rows() > 0) {
-			$row = $responddetail->row();
-			$ordertype = $row->type;
-			$location = $row->location;
-			$name = $row->emp_name_with_initial;
-			$empid = $row->emp_id;
-			$idtbl_print_issue = $row->idtbl_print_issue;
-		}
+		$companyname = $companyrow ? $companyrow->company : '';
+		$companyaddress = $companyrow ? trim($companyrow->address1 . ' ' . $companyrow->address2) : '';
 
-		$sub_total_amount = 0;
-		$generateddatetime = date('Y-m-d h:i A');
+		$total_qty = 0;
 
 		$this->load->library('pdf');
-
-		$fontDir = 'fonts/';
-		$options = new Options();
-		$options->set('fontDir', $fontDir);
-		$options->set('isPhpEnabled', true);
-		$dompdf = new Dompdf($options);
 
 		$html = '
 		<!DOCTYPE html>
@@ -846,215 +846,133 @@ class Issuegoodreceiveinfo extends CI_Model{
 		<head>
 			<meta charset="UTF-8">
 			<meta name="viewport" content="width=device-width, initial-scale=1.0">
-			<title>Issue Item Request</title>
+			<title>Internal Item Request</title>
 			<style>
-				* {
-					box-sizing: border-box;
+				@page {
+					size: 220mm 140mm;
+					margin: 40mm 5mm 14mm 5mm; /* top right bottom left */
+					font-family: Arial, sans-serif;
 				}
 				body {
-					margin: 0;
-					padding: 18px 24px;
-					font-family: Arial, sans-serif;
-					color: #222;
-					width: 100%;
-				}
-				.company-name {
-					margin: 0 0 4px 0;
-					font-size: 19px;
-					letter-spacing: 0.5px;
-				}
-				.company-detail {
-					margin: 0;
-					font-size: 11px;
+					font-family: Arial, sans-serif; 
 					line-height: 1.5;
-					color: #444;
-				}
-				.doc-title {
-					font-size: 16px;
-					font-weight: bold;
+					text-align: left;
 					margin: 0;
-					padding-bottom: 2px;
-					border-bottom: 2px solid #333;
-					display: inline-block;
 				}
-				.ref-box {
-					font-size: 12px;
-					text-align: right;
+
+				/** Header sits in the top page margin so it repeats on every page **/
+				header {
+					position: fixed;
+					top: -37mm;
+					left: 0px;
+					right: 0px;
+					height: 36mm;
 				}
-				.ref-box b {
-					font-size: 13px;
-				}
-				.info-table td {
-					font-size: 12px;
-					padding: 2px 0;
-					vertical-align: top;
-				}
-				.info-label {
-					font-weight: bold;
-					width: 90px;
-					display: inline-block;
-				}
-				.section-divider {
-					border: none;
-					border-top: 1px solid #ccc;
-					margin: 10px 0;
-				}
-				.tablec {
-					width: 100%;
-					border-collapse: collapse;
-					margin-top: 6px;
-					font-size: 12px;
-				}
-				.tablec thead th {
-					background-color: #333;
-					color: #fff;
-					padding: 7px 6px;
-					font-size: 11.5px;
-					text-transform: uppercase;
-					letter-spacing: 0.3px;
-					border: 1px solid #333;
-				}
-				.tablec tbody td {
-					padding: 6px;
-					border: 1px solid #ccc;
-				}
-				.tablec tbody tr:nth-child(even) {
-					background-color: #f7f7f7;
-				}
-				.subtotal-row td {
-					border-top: 2px solid #333;
-					padding: 8px 6px;
-					font-size: 12.5px;
-					background-color: #eee;
-				}
-				.signature-table {
-					width: 100%;
-					margin-top: 55px;
-					font-size: 11.5px;
-				}
-				.signature-table td {
-					padding-top: 6px;
-					text-align: center;
-					border-top: 1px solid #333;
-					width: 40%;
-				}
-				.signature-table .spacer {
-					width: 20%;
-					border-top: none;
-				}
-				.footer-note {
-					margin-top: 25px;
-					font-size: 9.5px;
-					color: #888;
-					text-align: center;
-					border-top: 1px solid #ddd;
-					padding-top: 6px;
+
+				/** Footer sits in the bottom page margin **/
+				footer {
+					position: fixed; 
+					bottom: -12mm; 
+					left: 0px; 
+					right: 0px;
+					height: 10mm;
 				}
 			</style>
 		</head>
 		<body>
-
-			<table border="0" width="100%" cellpadding="0" cellspacing="0">
+		<header>
+			<table style="width:100%;border-collapse: collapse;">
 				<tr>
-					<td width="65%" valign="top">
-						<p class="company-name"><b><i>MULTI OFFSET PRINTERS (PVT) LTD</i></b></p>
-						<p class="company-detail"><i>345, Negombo Road, Mukalangamuwa, Seeduwa</i></p>
-						<p class="company-detail"><i>Phone: +94-11-2253505, 2253876, 2256615</i></p>
-						<p class="company-detail"><i>E-Mail: multioffsetprinters@gmail.com</i></p>
-						<p class="company-detail"><i>Fax: +94-11-2254057</i></p>
-					</td>
-					<td width="35%" valign="top" class="ref-box">
-						<p>MO/GRNR-<b>' . $idtbl_print_issue . '</b></p>
-						<p>Date: ' . date('Y-m-d') . '</p>
+					<td style="text-align: center;vertical-align: top;padding: 0px;font-size: 18px;font-weight: bold;">
+						<u>Internal Item Request</u>
 					</td>
 				</tr>
-			</table>
-
-			<hr class="section-divider">
-
-			<table border="0" width="100%" cellpadding="0" cellspacing="0">
 				<tr>
 					<td>
-						<p class="doc-title">Issue Item Request</p>
+						<table style="width:100%;border-collapse: collapse;">
+							<td width="60%" style="vertical-align: top;">
+								<p style="margin:0px;font-size: 13px;font-weight: bold;">Request No: ' . html_escape($irno) . '</p>
+								<p style="margin:0px;font-size: 13px;">Order Type: ' . html_escape($header->ordertype) . '</p>
+								<p style="margin:0px;font-size: 13px;">Employee: ' . html_escape($employee) . '</p>';
+
+		if ($machine != '') {
+			$html .= '<p style="margin:0px;font-size: 13px;">Machine: ' . html_escape($machine) . '</p>';
+		}
+		if ($vehicle != '') {
+			$html .= '<p style="margin:0px;font-size: 13px;">Vehicle: ' . html_escape($vehicle) . '</p>';
+		}
+
+		$html .= '
+								<p style="margin:0px;font-size: 13px;">Date: ' . html_escape($header->reqdate) . '</p>
+							</td>
+							<td style="vertical-align: top;">
+								<p style="font-size: 15px;font-weight: bold; margin-top: 0px; margin-bottom: 0px;text-transform: uppercase;">' . html_escape($companyname) . '</p>
+								<p style="margin:0px;font-size:13px;text-transform: uppercase;">' . html_escape($companyaddress) . '</p>
+							</td>
+						</table>
 					</td>
 				</tr>
 			</table>
-
-			<table class="info-table" width="100%" cellpadding="0" cellspacing="0" style="margin-top:8px;">
+		</header>
+		<footer>
+			<table width="100%" style="border-collapse: collapse;">
 				<tr>
-					<td width="50%"><span class="info-label">Location:</span> ' . $location . '</td>
-					<td width="50%"><span class="info-label">Order Type:</span> ' . $ordertype . '</td>
-				</tr>
-				<tr>
-					<td><span class="info-label">Employee:</span> ' . $name . ' - ' . $empid . '</td>
-					<td></td>
+					<td style="text-align: left;font-size:13px;padding-top:15px;">Requested By:.....................................</td>
+					<td style="text-align: center;font-size:13px;padding-top:15px;">Approved By:.....................................</td>
+					<td style="text-align: right;font-size:13px;padding-top:15px;">Date: .....................................</td>
 				</tr>
 			</table>
+		</footer>
 
-			<table class="tablec">
+		<main>
+			<table style="width:100%;border-collapse: collapse;">
 				<thead>
 					<tr>
-						<th style="text-align:center;" width="30%">Item Name</th>
-						<th style="text-align:center;" width="15%">UOM</th>
-						<th style="text-align:center;" width="15%">Qty</th>
-						<th style="text-align:right;" width="20%">Unit Price</th>
-						<th style="text-align:right;" width="20%">Total</th>
+						<th style="padding-left: 10px;text-align:left;font-size: 12px;border: 1px solid #000;">Item</th>
+						<th style="padding-left: 10px;text-align:left;font-size: 12px;border: 1px solid #000;">UOM</th>
+						<th style="padding-left: 10px;text-align:center;font-size: 12px;border: 1px solid #000;">Qty</th>
+						<th style="padding-left: 10px;text-align:left;font-size: 12px;border: 1px solid #000;">Reason</th>
 					</tr>
 				</thead>
 				<tbody>';
 
 		foreach ($responddetail->result() as $roworderinfo) {
-			$total = ($roworderinfo->qty * $roworderinfo->unitprice);
-			$html .= '<tr>';
-			if ($roworderinfo->tbl_print_material_info_idtbl_print_material_info == 0) {
-				$html .= '<td style="text-align:center;">' . $roworderinfo->machine . '</td>';
-			} else {
-				$html .= '<td style="text-align:center;">' . $roworderinfo->materialname . '</td>';
-			}
-			$html .= '<td style="text-align:center;">' . $roworderinfo->measure_type . '</td>';
-			$html .= '<td style="text-align:center;">' . $roworderinfo->qty . '</td>
-						<td style="text-align:right;">' . number_format($roworderinfo->unitprice, 2) . '</td>
-						<td style="text-align:right;">' . number_format($total, 2) . '</td></tr>';
-			$sub_total_amount += $total;
+			$html .= '<tr>
+					<td style="font-size: 12px;border: 1px solid #000;padding-left: 10px;">' . html_escape($roworderinfo->materialname) . '</td>
+					<td style="font-size: 12px;border: 1px solid #000;padding-left: 10px;">' . html_escape($roworderinfo->measure_type) . '</td>
+					<td style="text-align:center;font-size: 12px;border: 1px solid #000;padding-left: 10px;">' . html_escape($roworderinfo->qty) . '</td>
+					<td style="font-size: 12px;border: 1px solid #000;padding-left: 10px;">' . html_escape($roworderinfo->comment) . '</td>
+				</tr>';
+			$total_qty += (float) $roworderinfo->qty;
 		}
 
-		$html .= '<tr class="subtotal-row">
-						<td colspan="4" style="text-align:right;"><b>Sub Total</b></td>
-						<td style="text-align:right;"><b>' . number_format($sub_total_amount, 2) . '</b></td>
-					</tr>
+		$html .= '<tr>
+					<td colspan="2" style="text-align:right;font-size: 12px;font-weight:bold;border: 1px solid #000;padding-right: 10px;">Total Qty</td>
+					<td style="text-align:center;font-size: 12px;font-weight:bold;border: 1px solid #000;padding-left: 10px;">' . $total_qty . '</td>
+					<td style="border: 1px solid #000;"></td>
+				</tr>
 				</tbody>
 			</table>
-
-			<table class="signature-table" cellpadding="0" cellspacing="0">
-				<tr>
-					<td>Issued By</td>
-					<td class="spacer"></td>
-					<td>Received By</td>
-				</tr>
-			</table>
-
-			<div class="footer-note">
-				Generated on ' . $generateddatetime . ' &nbsp;|&nbsp; This is a system generated document.
-			</div>
-
+		</main>
 		</body>
 		</html>
 		';
 
+		$options = new Options();
+		$options->set('isHtml5ParserEnabled', true);
+		$options->set('isPhpEnabled', true);
+		$dompdf = new Dompdf($options);
 		$dompdf->loadHtml($html);
-		$dompdf->setPaper('A4', 'portrait');
+		$dompdf->setPaper('A4', 'landscape');
 		$dompdf->render();
 
-		// Embed native PDF-level JavaScript so the print dialog opens automatically
-		// as soon as the document is opened in a JS-capable PDF viewer (Adobe Reader,
-		// most desktop browser PDF viewers). Viewers without a JS engine simply ignore it.
+		// Open the print dialog automatically in JS-capable PDF viewers
 		$canvas = $dompdf->getCanvas();
 		if (method_exists($canvas, 'get_cpdf')) {
 			$canvas->get_cpdf()->addJavascript('this.print();');
 		}
 
-		$dompdf->stream("Issue Item Request - " . $idtbl_print_issue, ["Attachment" => 0]);
+		$dompdf->stream("Internal Item Request - " . $irno . ".pdf", ["Attachment" => 0]);
 	}
-
 
 }
