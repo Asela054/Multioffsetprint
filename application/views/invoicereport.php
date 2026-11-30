@@ -183,6 +183,17 @@ Inclusive
 
 <tbody></tbody>
 
+<tfoot>
+	<tr>
+		<th></th>
+		<th></th>
+		<th></th>
+		<th class="text-right">Total</th>
+		<th class="text-right" id="totExclusive">0.00</th>
+		<th class="text-right" id="totTax">0.00</th>
+		<th class="text-right" id="totInclusive">0.00</th>
+	</tr>
+</tfoot>
 
 </table>
 
@@ -311,7 +322,18 @@ columns:[
 
 ],
 
+drawCallback:function(){
+	var json = this.api().ajax.json();
+	var fmt = function(v){
+		return parseFloat(v || 0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+	};
 
+	if(json && json.totals){
+		$('#totExclusive').text(fmt(json.totals.exclusive));
+		$('#totTax').text(fmt(json.totals.tax));
+		$('#totInclusive').text(fmt(json.totals.inclusive));
+	}
+},
 
 dom:"<'row'<'col-sm-4'B><'col-sm-3'l><'col-sm-5'f>>"+
 "<'row'<'col-sm-12'tr>>"+

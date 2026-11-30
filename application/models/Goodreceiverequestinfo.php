@@ -16,6 +16,15 @@ class Goodreceiverequestinfo extends CI_Model{
 		return $respond=$this->db->get();
 	}
 
+    public function Getvehiclelist() {
+		$this->db->select('`tbl_vehicle.idtbl_vehicle`, `tbl_vehicle.vehicle_reg_no`, `tbl_vehicle_type.vehicle_type`');
+		$this->db->from('tbl_vehicle');
+        $this->db->join('tbl_vehicle_type', 'tbl_vehicle_type.idtbl_vehicle_type = tbl_vehicle.tbl_vehicle_type_idtbl_vehicle_type', 'left');
+		$this->db->where('tbl_vehicle.status', 1);
+
+		return $respond=$this->db->get();
+	}
+
     public function Getemployee(){
         $comapnyID=$_SESSION['company_id'];
 
@@ -121,23 +130,26 @@ class Goodreceiverequestinfo extends CI_Model{
 
         $tableData=$this->input->post('tableData');
         $company=$this->input->post('company');
+        $reqdate=$this->input->post('reqdate');
         $employee=$this->input->post('employee');
         $reason=$this->input->post('reason');
         $ordertype=$this->input->post('ordertype');
         $machine=$this->input->post('machine');
+        $vehicle=$this->input->post('vehicle');
 
         $updatedatetime=date('Y-m-d H:i:s');
 
         $data = array(
-            'employee_id '=> $employee, 
+            'reqdate'=> $reqdate,
+            'employee_id'=> $employee, 
             'confirmstatus'=> '0',  
-            'company_id '=> $company, 
+            'company_id'=> $company, 
             'status'=> '1', 
             'insertdatetime'=> $updatedatetime, 
             'tbl_user_idtbl_user'=> $userID,
             'tbl_material_group_idtbl_material_group'=> $ordertype,
-            'tbl_machine_idtbl_machine'=> $machine
-            
+            'tbl_machine_idtbl_machine'=> $machine,
+            'tbl_vehicle_idtbl_vehicle'=> $vehicle
         );
 
         $this->db->insert('tbl_grn_req', $data);
@@ -164,6 +176,36 @@ class Goodreceiverequestinfo extends CI_Model{
             $this->db->insert('tbl_grn_req_detail', $dataone);
         }
 
+        // Generate the IR NO (financial year Apr-Mar, same pattern as PO number)
+        $ts    = strtotime($reqdate);
+        $year  = (int) date('Y', $ts);
+        $month = (int) date('n', $ts);
+
+        $startYear = ($month < 4) ? $year - 1 : $year;
+        $fromyear  = $startYear . '-04-01';
+        $toyear    = ($startYear + 1) . '-03-31';
+
+        $this->db->select('ir_no');
+        $this->db->from('tbl_grn_req');
+        $this->db->where('company_id', $company);
+        $this->db->where('DATE(reqdate) >=', $fromyear);
+        $this->db->where('DATE(reqdate) <=', $toyear);
+        $this->db->where('ir_no IS NOT NULL', null, false);
+        $this->db->order_by('ir_no', 'DESC');
+        $this->db->limit(1);
+        $respond = $this->db->get();
+
+        $count = 0;
+        if ($respond->num_rows() > 0) {
+            $count = intval(substr($respond->row()->ir_no, -4));
+        }
+        $count++;
+
+        $reqno = 'IR' . substr($startYear, -2) . sprintf('%04d', $count);
+
+        $this->db->where('idtbl_grn_req', $porderID);
+        $this->db->update('tbl_grn_req', array('ir_no' => $reqno));
+
         $this->db->trans_complete();
 
         if ($this->db->trans_status() === TRUE) {
@@ -177,11 +219,9 @@ class Goodreceiverequestinfo extends CI_Model{
             $actionObj->target='_blank';
             $actionObj->type='success';
 
-            $actionJSON=json_encode($actionObj);
-
             $obj=new stdClass();
             $obj->status=1;          
-            $obj->action=$actionJSON;  
+            $obj->action=json_encode($actionObj);  
             
             echo json_encode($obj);
         } else {
@@ -195,11 +235,9 @@ class Goodreceiverequestinfo extends CI_Model{
             $actionObj->target='_blank';
             $actionObj->type='danger';
 
-            $actionJSON=json_encode($actionObj);
-
             $obj=new stdClass();
             $obj->status=0;          
-            $obj->action=$actionJSON;  
+            $obj->action=json_encode($actionObj);  
             
             echo json_encode($obj);
         }
@@ -356,6 +394,61 @@ class Goodreceiverequestinfo extends CI_Model{
                 $this->session->set_flashdata('msg', $actionJSON);
                 redirect('Goodreceiverequest');
             }
+        }
+    }
+    public function Approvestatus() {
+        $this->db->trans_begin();
+
+        $userID         = $_SESSION['userid'];
+        $updatedatetime = date('Y-m-d H:i:s');
+        $grnreqid       = $this->input->post('grnreqid');
+        $confirmnot     = $this->input->post('confirmnot'); // 1 = approve, 2 = reject
+
+        $data = array(
+            'confirmstatus'  => $confirmnot,
+            'approve_by'     => $userID,
+            'updateuser'     => $userID,
+            'updatedatetime' => $updatedatetime
+        );
+
+        $this->db->where('idtbl_grn_req', $grnreqid);
+        $this->db->where('confirmstatus', 0); // only pending requests can be approved/rejected
+        $this->db->update('tbl_grn_req', $data);
+
+        $affected = $this->db->affected_rows();
+
+        $this->db->trans_complete();
+
+        if ($this->db->trans_status() === TRUE && $affected > 0) {
+            $this->db->trans_commit();
+
+            $actionObj = new stdClass();
+            $actionObj->icon    = 'fas fa-check';
+            $actionObj->title   = '';
+            $actionObj->message = ($confirmnot == 1) ? 'Record Approved Successfully' : 'Record Rejected Successfully';
+            $actionObj->url     = '';
+            $actionObj->target  = '_blank';
+            $actionObj->type    = 'success';
+
+            echo json_encode([
+                'status' => 1,
+                'action' => json_encode($actionObj)
+            ]);
+        } else {
+            $this->db->trans_rollback();
+
+            $actionObj = new stdClass();
+            $actionObj->icon    = 'fas fa-warning';
+            $actionObj->title   = '';
+            $actionObj->message = 'Record Error or already processed';
+            $actionObj->url     = '';
+            $actionObj->target  = '_blank';
+            $actionObj->type    = 'danger';
+
+            echo json_encode([
+                'status' => 2,
+                'action' => json_encode($actionObj)
+            ]);
         }
     }
 }

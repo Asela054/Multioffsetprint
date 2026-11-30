@@ -85,4 +85,12 @@ class Materialdetail extends CI_Controller {
 
         $result=get_all_accounts($searchTerm, $companyid, $branchid);
 	}
+	public function Materialdetaillist(){
+		$this->load->model('Materialdetailinfo');
+		$result=$this->Materialdetailinfo->Materialdetaillist();
+	}
+	public function Getmaterialcategoryfilter(){
+		$this->load->model('Materialdetailinfo');
+		$result=$this->Materialdetailinfo->Getmaterialcategoryfilter();
+	}
 }

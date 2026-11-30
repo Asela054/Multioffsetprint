@@ -198,6 +198,8 @@ include "include/topnavbar.php";
 												<th>Request No.</th>
 												<th>Employee</th>
 												<th>Order Type</th>
+												<th>Machine</th>
+												<th>Vehicle</th>
 												<th>Date</th>
 												<th>Approve Status</th>
 												<th class="text-right">Actions</th>
@@ -445,9 +447,21 @@ include "include/topnavbar.php";
 					"data": "group"
 				},
 				{
+					"data": "machine",
+					"render": function (data) {
+						return data ? data : '<span class="text-muted">-</span>';
+					}
+				},
+				{
+					"data": "vehicle_reg_no",
+					"render": function (data) {
+						return data ? data : '<span class="text-muted">-</span>';
+					}
+				},
+				{
 					"data": "issuedate"
 				},
-								{
+				{
 					"targets": -1,
 					"className": '',
 					"data": "approvestatus_display",

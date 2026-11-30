@@ -172,9 +172,8 @@
 												<th>Code</th>
 												<th>Product Name</th>
 												<th>Category</th>
-												<th>Batch</th>
-												<th>Date</th>
-												<th>Qty</th>
+												<th>Batch No</th>
+												<th class="text-right">Qty</th>
 												<th>UOM</th>
 
 											</tr>
@@ -254,21 +253,13 @@ $(document).ready(function(){
 
 
 				data:function(d){
-
 					return $.extend({},d,{
-
 						"group":$("#group").val(),
-
 						"date_from":$("#date_from").val(),
-
 						"date_to":$("#date_to").val(),
-
-						"search":$("#search").val(),
-
+						"product_search":$("#search").val(),   // renamed
 						"company_id":'<?php echo $_SESSION['company_id']; ?>'
-
 					});
-
 				}
 
 			},
@@ -276,7 +267,7 @@ $(document).ready(function(){
 
 
 			"order":[
-				[4,"desc"]
+				[1,"asc"]
 			],
 
 
@@ -296,11 +287,12 @@ $(document).ready(function(){
 				},
 
 				{
-					data:'batch'
-				},
+					data:'batch',
+					render:function(data){
 
-				{
-					data:'date'
+						return data ? data : '-';
+
+					}
 				},
 
 				{
@@ -308,7 +300,7 @@ $(document).ready(function(){
 					className:'text-right',
 					render:function(data){
 
-						return Number(data).toLocaleString();
+						return Number(data).toLocaleString(undefined,{maximumFractionDigits:3});
 
 					}
 				},

@@ -130,4 +130,8 @@ class Purchaseorder extends CI_Controller {
 		$searchTerm=$this->input->post('searchTerm');
         $result=SearchSupplierList($searchTerm);
 	}
+	public function Getstockinhand(){
+		$this->load->model('Purchaseorderinfo');
+		$result=$this->Purchaseorderinfo->Getstockinhand();
+	}
 }

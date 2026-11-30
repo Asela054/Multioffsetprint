@@ -165,6 +165,7 @@ class PorderreqPrintinfo extends CI_Model {
                             }
                         $html.='</tbody>';
                     $html.='</table>
+                    <br>Remark : ' . htmlspecialchars($query->row(0)->remark) . '
                 </main>';
                 if ($index === count($dataArray) - 1) {
                     $html .= '<div style="page-break-before: always;"></div>'; 

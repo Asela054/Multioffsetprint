@@ -1,5 +1,56 @@
 <?php
 class Materialdetailinfo extends CI_Model{
+
+    public function Materialdetaillist(){
+        $company  = $_SESSION['company_id'];
+        $group    = $this->input->post('group_id');
+        $category = $this->input->post('category_id');
+
+        $sql = "SELECT m.`idtbl_print_material_info`, m.`materialname`, m.`materialinfocode`,
+                    m.`unitprice`, m.`reorderlevel`, m.`status`,
+                    ms.`measure_type`, g.`group`, t.`paper`
+                FROM `tbl_print_material_info` m
+                LEFT JOIN `tbl_measurements` ms
+                    ON ms.`idtbl_mesurements` = m.`tbl_measurements_idtbl_measurements`
+                LEFT JOIN `tbl_material_group` g
+                    ON g.`idtbl_material_group` = m.`tbl_material_group_idtbl_material_group`
+                LEFT JOIN `tbl_material_type` t
+                    ON t.`idtbl_material_type` = m.`tbl_material_type_idtbl_material_type`
+                WHERE m.`status` IN (1, 2)
+                AND m.`tbl_company_idtbl_company` = ?";
+        $binds = array($company);
+
+        if (!empty($group)){
+            $sql .= " AND m.`tbl_material_group_idtbl_material_group` = ?";
+            $binds[] = $group;
+        }
+        if (!empty($category)){
+            $sql .= " AND m.`tbl_material_type_idtbl_material_type` = ?";
+            $binds[] = $category;
+        }
+
+        $sql .= " ORDER BY m.`idtbl_print_material_info` DESC";
+
+        $respond = $this->db->query($sql, $binds);
+
+        header('Content-Type: application/json');
+        echo json_encode(array('data' => $respond->result()));
+    }
+    // Categories for the list filter: all categories, or only those of one group
+    public function Getmaterialcategoryfilter(){
+        $groupID=$this->input->post('group_id');
+
+        $this->db->select('`idtbl_material_type`, `paper`');
+        $this->db->from('tbl_material_type');
+        $this->db->where('status', 1);
+        if(!empty($groupID)){
+            $this->db->where('tbl_material_group_idtbl_material_group', $groupID);
+        }
+        $this->db->order_by('paper', 'ASC');
+
+        $respond=$this->db->get();
+        echo json_encode($respond->result());
+    }
     public function Getmaterialcaregorybygroup(){
         $recordID=$this->input->post('recordID');
 

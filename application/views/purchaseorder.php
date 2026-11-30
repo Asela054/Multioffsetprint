@@ -37,6 +37,7 @@ include "include/topnavbar.php";
                                         <thead>
                                             <tr>
                                                 <th>PO No</th>
+                                                <th>PO Request No</th>
                                                 <th>Date</th>
                                                 <th>Order Type</th>
                                                 <th>Supplier</th>
@@ -152,6 +153,7 @@ include "include/topnavbar.php";
 										<select class="form-control form-control-sm selecter2 px-0" name="product" id="product">
 											<option value=""></option>
 										</select>
+                                        <div id="stockinhand"></div>
 									</div>
 								</div>
 							</div>
@@ -353,6 +355,7 @@ include "include/topnavbar.php";
 										<select class="form-control form-control-sm selecter2 px-0" name="editproduct" id="editproduct">
 											<option value="">Select</option>
 										</select>
+                                        <div id="editstockinhand" class="small mt-1"></div>
 									</div>
 								</div>
 							</div>
@@ -534,6 +537,65 @@ include "include/topnavbar.php";
 	</div>
 </div>
 
+<!-- NEW: PO Request detail modal -->
+<div class="modal fade" id="poreqviewmodal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">PO Request Detail - <span id="poreqviewno"></span></h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p class="small mb-2"><strong>Order Type:</strong> <span id="poreqviewtype"></span></p>
+                <div class="scrollbar pb-3">
+                    <table class="table table-bordered table-striped table-sm small" id="poreqviewtable">
+                        <thead>
+                            <tr>
+                                <th>Item</th>
+                                <th class="text-right">Qty</th>
+                                <th>UOM</th>
+                                <th>Comment</th>
+                                <th>Last GRN (Date / Qty / Unit Price)</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<style>
+.stock-pill,
+.stock-card{
+    display:inline-flex; align-items:center; gap:8px;
+    padding:3px 10px 3px 8px; margin:4px 0 6px;
+    border-radius:999px; border:1px solid transparent;
+    font-size:12px; line-height:1.4;
+    box-shadow:0 1px 2px rgba(0,0,0,.05);
+    max-width:100%;
+}
+.stock-dot{
+    width:8px; height:8px; border-radius:50%;
+    background:currentColor; flex-shrink:0;
+    box-shadow:0 0 0 3px rgba(255,255,255,.7), 0 0 0 4px currentColor;
+    opacity:.9;
+}
+.stock-label{
+    font-size:10px; font-weight:700;
+    text-transform:uppercase; letter-spacing:.6px; opacity:.85;
+}
+.stock-sep{ width:1px; height:12px; background:currentColor; opacity:.25; }
+.stock-qty{ font-size:13px; font-weight:700; }
+.stock-unit{ font-size:11px; font-weight:600; opacity:.75; margin-left:2px; }
+
+.stock-ok     { background:#e8f8ef; color:#157347; border-color:#b7e4c7; }
+.stock-low    { background:#fff6e0; color:#b26a00; border-color:#ffe0a3; }
+.stock-out    { background:#fdeaea; color:#b42318; border-color:#f5c2c0; }
+.stock-loading{ background:#f1f3f5; color:#6c757d; border-color:#dee2e6; }
+</style>
 <?php include "include/footerscripts.php"; ?>
 
 <script>
@@ -691,6 +753,7 @@ $(document).ready(function() {
             {
                 "data": "porder_no"
             },
+            { "data": "porder_req_no", "defaultContent": "-" }, 
             {
                 "data": "orderdate"
             },
@@ -753,6 +816,15 @@ $(document).ready(function() {
                         button += 'd-none';
                     }
                     button += '"><i class="fas fa-file-pdf"></i></a>';
+
+                    // NEW: View PO Request detail — only if the PO is linked to a request
+                    if (full['tbl_print_porder_req_idtbl_print_porder_req'] && full['tbl_print_porder_req_idtbl_print_porder_req'] != 0) {
+                        button += '<button type="button" data-toggle="tooltip" data-placement="bottom" title="View PO Request" ' +
+                            'class="btn btn-info btn-sm btnviewreq mr-1" ' +
+                            'request_id="' + full['tbl_print_porder_req_idtbl_print_porder_req'] + '" ' +
+                            'request_no="' + (full['porder_req_no'] || '') + '">' +
+                            '<i class="fas fa-file-alt"></i></button>';
+                    }
 
                     button += '<button data-toggle="tooltip" data-placement="bottom" title="View PO" class="btn btn-dark btn-sm btnview mr-1" id="' + full[
                             'idtbl_print_porder'] + '" porder_no="' + full[
@@ -994,6 +1066,58 @@ $(document).ready(function() {
                 } else {
                     $('#pordercontactperson').text('');
                 }
+            }
+        });
+    });
+
+    // NEW: View PO Request detail
+    $('#dataTable tbody').on('click', '.btnviewreq', function () {
+        var requestId = $(this).attr('request_id');
+        var requestNo = $(this).attr('request_no');
+
+        $('#poreqviewno').text(requestNo);
+        $('#poreqviewtype').text('');
+        $('#poreqviewtable tbody').html('<tr><td colspan="5" class="text-center">Loading...</td></tr>');
+        $('#poreqviewmodal').modal('show');
+
+        $.ajax({
+            type: "POST",
+            url: '<?php echo base_url() ?>Purchaseorder/Getporderreqdetails',
+            data: { recordID: requestId },
+            success: function (response) {
+                var result = JSON.parse(response);
+                var $tbody = $('#poreqviewtable tbody').empty();
+
+                if (result.length === 0) {
+                    $tbody.html('<tr><td colspan="5" class="text-center">No items found</td></tr>');
+                    return;
+                }
+
+                $('#poreqviewtype').text(result[0].order_type || '');
+
+                $.each(result, function (i, item) {
+                    var grn = '-';
+                    if (item.grnhistory && item.grnhistory.length > 0) {
+                        grn = '';
+                        $.each(item.grnhistory, function (j, g) {
+                            grn += g.grndate + ' / ' + g.qty + ' / ' +
+                                   addCommas(parseFloat(g.unitprice).toFixed(2)) + '<br>';
+                        });
+                    }
+
+                    $tbody.append(
+                        '<tr>' +
+                        '<td>' + item.requestname + '</td>' +
+                        '<td class="text-right">' + item.qty + '</td>' +
+                        '<td>' + (item.measure_type || '') + '</td>' +
+                        '<td>' + (item.comment || '') + '</td>' +
+                        '<td>' + grn + '</td>' +
+                        '</tr>'
+                    );
+                });
+            },
+            error: function () {
+                $('#poreqviewtable tbody').html('<tr><td colspan="5" class="text-center text-danger">Failed to load details</td></tr>');
             }
         });
     });
@@ -1637,6 +1761,7 @@ $(document).ready(function() {
     });
 
     $('#product').change(function () {
+        loadStockInHand($(this).val(), '#stockinhand', $('#ordertype').val());
     	var productID = $(this).val();
     	var supplier = $('#supplier').val();
 
@@ -1655,10 +1780,12 @@ $(document).ready(function() {
     });
 
     $('#editproduct').change(function () {
+        var productID = $(this).val();
+        loadStockInHand(productID, '#editstockinhand', $('#editordertype').val());
+
         if (suppressEditProductChange) {
             return;
         }
-        var productID = $(this).val();
         var ordertype = parseInt($('#editordertype').val(), 10);
         var supplier = $('#editsupplier').val();
 
@@ -1667,21 +1794,21 @@ $(document).ready(function() {
             return;
         }
 
-        $.ajax({
-            type: "POST",
-            url: 'Purchaseorder/Getproductinfoaccoproduct',
-            data: {
-                recordID: productID,
-                supplier: supplier
-            },
-            success: function (result) {
-                var obj = JSON.parse(result);
-                $('#editunitprice').val(obj.unitprice || 0);
-            }
+            $.ajax({
+                type: "POST",
+                url: 'Purchaseorder/Getproductinfoaccoproduct',
+                data: {
+                    recordID: productID,
+                    supplier: supplier
+                },
+                success: function (result) {
+                    var obj = JSON.parse(result);
+                    $('#editunitprice').val(obj.unitprice || 0);
+                }
+            });
         });
-    });
 
-});
+    });
 
 
 
@@ -1707,6 +1834,56 @@ function addCommas(nStr) {
         x1 = x1.replace(rgx, '$1' + ',' + '$2');
     }
     return x1 + x2;
+}
+
+function loadStockInHand(productID, target, ordertype) {
+    var $t = $(target);
+    $t.html('');
+    if (!productID || parseInt(ordertype, 10) === 4) { return; }
+
+    $t.html('<div class="stock-pill stock-loading"><i class="fas fa-circle-notch fa-spin"></i> Checking...</div>');
+
+    $.ajax({
+        type: "POST",
+        url: '<?php echo base_url() ?>Purchaseorder/Getstockinhand',
+        data: { productID: productID },
+        success: function (result) {
+            var rows = JSON.parse(result);
+            var html = '';
+
+            if (rows.length === 0) {
+                html = '<div class="stock-pill stock-out">' +
+                       '<span class="stock-dot"></span>' +
+                       '<span class="stock-label">Out of stock</span>' +
+                       '<span class="stock-sep"></span>' +
+                       '<span class="stock-qty">0</span></div>';
+                $t.html(html);
+                return;
+            }
+
+            $.each(rows, function (i, r) {
+                var qty = parseFloat(r.qty) || 0;
+                var cls, label;
+
+                if (qty <= 0)       { cls = 'stock-out'; label = 'Out of stock'; }
+                else if (qty < 100) { cls = 'stock-low'; label = 'Low stock'; }
+                else                { cls = 'stock-ok';  label = 'In stock'; }
+
+                html += '<div class="stock-pill ' + cls + ' mr-1">' +
+                        '<span class="stock-dot"></span>' +
+                        '<span class="stock-label">' + label + '</span>' +
+                        '<span class="stock-sep"></span>' +
+                        '<span class="stock-qty">' + addCommas(qty.toFixed(2)) +
+                        '<span class="stock-unit">' + (r.measure || '') + '</span></span>' +
+                        '</div>';
+            });
+            $t.html(html);
+        },
+        error: function () {
+            $t.html('<div class="stock-pill stock-out"><span class="stock-dot"></span>' +
+                    '<span class="stock-label">Unable to load stock</span></div>');
+        }
+    });
 }
 
 function action(data) { //alert(data);

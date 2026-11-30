@@ -172,7 +172,7 @@
 												<th>Code</th>
 												<th>Product Name</th>
 												<th>Category</th>
-												<th>Batch</th>
+												<!-- <th>Batch</th> -->
 												<th>Date</th>
 												<th>Qty</th>
 												<th>UOM</th>
@@ -263,7 +263,7 @@ $(document).ready(function(){
 
 						"date_to":$("#date_to").val(),
 
-						"search":$("#search").val(),
+						"product_search":$("#search").val(),
 						
 						"company_id": '<?php echo $_SESSION['company_id']; ?>',
 
@@ -295,9 +295,9 @@ $(document).ready(function(){
 					data:'category'
 				},
 
-				{
-					data:'batch'
-				},
+				// {
+				// 	data:'batch'
+				// },
 
 				{
 					data:'date'
