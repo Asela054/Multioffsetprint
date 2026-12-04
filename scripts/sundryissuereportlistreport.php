@@ -45,19 +45,20 @@ if ($conn->connect_error) {
 // Get company_id passed from the view (which reads it from the CI session)
 $companyID = isset($_POST['company_id']) ? $conn->real_escape_string($_POST['company_id']) : 0;
 
-// build dynamic WHERE clause based on posted filters
+// Build dynamic WHERE clause based on posted filters
 $whereConds = array();
 $whereConds[] = "u.status IN (1)";
-$whereConds[] = "u.issued_by IN (1)";
-$whereConds[] = "u.ordertype = 2"; // sundry order type
+$whereConds[] = "u.ordertype = 2"; // sundry order type (2 = Direct GRN)
 $whereConds[] = "um.tbl_company_idtbl_company = '".$companyID."'";
 
+// Date filter (DATE() so records from today are included)
 if (!empty($_POST['search_from_date']) && !empty($_POST['search_to_date'])) {
     $from = $conn->real_escape_string($_POST['search_from_date']);
-    $to = $conn->real_escape_string($_POST['search_to_date']);
-    $whereConds[] = "u.issuedate BETWEEN '$from' AND '$to'";
+    $to   = $conn->real_escape_string($_POST['search_to_date']);
+    $whereConds[] = "DATE(u.issuedate) BETWEEN '$from' AND '$to'";
 }
 
+// Material filter
 if (!empty($_POST['material'])) {
     $material = $conn->real_escape_string($_POST['material']);
     $whereConds[] = "um.materialname LIKE '%$material%'";
