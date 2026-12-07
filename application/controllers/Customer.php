@@ -27,6 +27,10 @@ class Customer extends CI_Controller {
 		$this->load->model('Customerinfo');
         $result=$this->Customerinfo->Customerstatus($x, $y);
 	}
-	
+	public function Customerturnover(){
+		$this->load->model('Customerturnoverreportinfo');
+        $data=$this->Customerturnoverreportinfo->CustomerYearlyTurnoverReport();
+        $this->load->view('customer_turnover_view', ['data' => $data]);
+	}
 	
 }

@@ -442,3 +442,12 @@ function SearchSupplierListGRNVoucher($searchTerm){
     }   
     echo json_encode($data);
 }
+
+function getconfigdata($config_key){
+    $CI = get_instance();
+    $CI->db->where('config_key', $config_key);
+    $CI->db->select('`config_key`, `tbl_name`, `col_name`');
+    $CI->db->from('tbl_account_config');
+    
+    return $CI->db->get();
+}
