@@ -22,15 +22,15 @@ class PdfGRNinfo extends CI_Model {
             tbl_print_grndetail.tbl_print_material_info_idtbl_print_material_info AS grn_material_id,
 
             (
-                SELECT COALESCE(pd.qty, 0)
+                SELECT COALESCE(SUM(pd.qty), 0)
                 FROM tbl_print_porder_detail pd
                 WHERE pd.status = 1
                 AND pd.tbl_print_porder_idtbl_print_porder = tbl_print_grn.tbl_print_porder_idtbl_print_porder
                 AND pd.tbl_material_id = tbl_print_grndetail.tbl_print_material_info_idtbl_print_material_info
-                ORDER BY
-                    ABS(pd.qty - tbl_print_grndetail.qty) ASC,
-                    pd.idtbl_print_porder_detail ASC
-                LIMIT 1
+                AND (
+                    tbl_print_grn.tbl_material_group_idtbl_material_group <> 4
+                    OR LOWER(TRIM(pd.comment)) = LOWER(TRIM(tbl_print_grndetail.comment))
+                )
             ) AS ordered_qty,
 
             (
@@ -45,6 +45,10 @@ class PdfGRNinfo extends CI_Model {
                 AND g.status = 1
                 AND gd.status = 1
                 AND g.idtbl_print_grn < tbl_print_grn.idtbl_print_grn
+                AND (
+                    tbl_print_grn.tbl_material_group_idtbl_material_group <> 4
+                    OR LOWER(TRIM(gd.comment)) = LOWER(TRIM(tbl_print_grndetail.comment))
+                )
             ) AS prev_qty
 
         ", false);
@@ -370,7 +374,7 @@ class PdfGRNinfo extends CI_Model {
                         <tr>
                             <th rowspan="2" style="text-align:left;font-size: 12px;border: 1px thin solid;padding-left: 10px;">Item Code</th>
                             <th rowspan="2" style="text-align:center;font-size: 12px;border: 1px thin solid;">Item Description</th>
-                            <th colspan="3" style="text-align:center;font-size: 12px;border: 1px thin solid;">Quanttity</th>
+                            <th colspan="3" style="text-align:center;font-size: 12px;border: 1px thin solid;">Quantity</th>
                             <th rowspan="2" style="text-align:center;font-size: 12px;border: 1px thin solid;">Unit</th>
                             <th rowspan="2" style="text-align:center;font-size: 12px;border: 1px thin solid;">Price</th>
                             <th rowspan="2" style="text-align:center;font-size: 12px;border: 1px thin solid;">Total</th>
@@ -434,7 +438,45 @@ class PdfGRNinfo extends CI_Model {
 		$this->db->where('tbl_grn_vouchar_import_cost.idtbl_grn_vouchar_import_cost', $recordID);
 		$companydetails = $this->db->get();
 
-        $this->db->select('*, COALESCE(tbl_print_grn.idtbl_print_grn, 0) AS idtbl_print_grn, COALESCE(tbl_print_grn.total, 0) AS grn_total, COALESCE(tbl_print_grn.discount, 0) AS discount, COALESCE(tbl_print_grndetail.qty, 0) AS qty, COALESCE(tbl_print_grndetail.costunitprice, 0) AS costunitprice');
+        // Same Ordered / Prev logic as pdfgrnget() so the voucher item list matches the GRN
+        $this->db->select("
+            *,
+            COALESCE(tbl_print_grn.idtbl_print_grn, 0) AS idtbl_print_grn,
+            COALESCE(tbl_print_grn.total, 0) AS grn_total,
+            COALESCE(tbl_print_grn.discount, 0) AS discount,
+            COALESCE(tbl_print_grndetail.qty, 0) AS qty,
+            COALESCE(tbl_print_grndetail.costunitprice, 0) AS costunitprice,
+
+            (
+                SELECT COALESCE(SUM(pd.qty), 0)
+                FROM tbl_print_porder_detail pd
+                WHERE pd.status = 1
+                AND pd.tbl_print_porder_idtbl_print_porder = tbl_print_grn.tbl_print_porder_idtbl_print_porder
+                AND pd.tbl_material_id = tbl_print_grndetail.tbl_print_material_info_idtbl_print_material_info
+                AND (
+                    tbl_print_grn.tbl_material_group_idtbl_material_group <> 4
+                    OR LOWER(TRIM(pd.comment)) = LOWER(TRIM(tbl_print_grndetail.comment))
+                )
+            ) AS ordered_qty,
+
+            (
+                SELECT COALESCE(SUM(gd.qty), 0)
+                FROM tbl_print_grn g
+                INNER JOIN tbl_print_grndetail gd
+                    ON g.idtbl_print_grn = gd.tbl_print_grn_idtbl_print_grn
+                WHERE g.tbl_print_porder_idtbl_print_porder =
+                    tbl_print_grn.tbl_print_porder_idtbl_print_porder
+                AND gd.tbl_print_material_info_idtbl_print_material_info =
+                    tbl_print_grndetail.tbl_print_material_info_idtbl_print_material_info
+                AND g.status = 1
+                AND gd.status = 1
+                AND g.idtbl_print_grn < tbl_print_grn.idtbl_print_grn
+                AND (
+                    tbl_print_grn.tbl_material_group_idtbl_material_group <> 4
+                    OR LOWER(TRIM(gd.comment)) = LOWER(TRIM(tbl_print_grndetail.comment))
+                )
+            ) AS prev_qty
+        ", false);
         $this->db->from('tbl_print_grn');
         $this->db->join('tbl_print_grndetail', 'tbl_print_grn.idtbl_print_grn = tbl_print_grndetail.tbl_print_grn_idtbl_print_grn', 'left');
         $this->db->join('tbl_print_material_info', 'tbl_print_grndetail.tbl_print_material_info_idtbl_print_material_info = tbl_print_material_info.idtbl_print_material_info', 'left');
@@ -646,8 +688,8 @@ class PdfGRNinfo extends CI_Model {
                                     <tr style="page-break-inside: avoid;">
                                         <td style="text-align: left;font-size: 12px;">'.$itemcode.'</td>
                                         <td style="text-align: left;font-size: 12px;" nowrap>'.$itemdesc.'</td>
-                                        <td style="text-align: center;font-size: 12px;">'.$rowgrninfo->qty.'</td>
-                                        <td style="text-align: center;font-size: 12px;">0.00</td>
+                                        <td style="text-align: center;font-size: 12px;">'.(float) $rowgrninfo->ordered_qty.'</td>
+                                        <td style="text-align: center;font-size: 12px;">'.(float) $rowgrninfo->prev_qty.'</td>
                                         <td style="text-align: center;font-size: 12px;">'.$rowgrninfo->qty.'</td>
                                         <td style="text-align: center;font-size: 12px;">'.$rowgrninfo->measure_type.'</td>
                                         <td style="text-align: right;font-size: 12px;" nowrap>'.$rowgrninfo->costunitprice.'</td>
