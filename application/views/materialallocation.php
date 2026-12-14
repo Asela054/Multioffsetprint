@@ -36,8 +36,8 @@ include "include/topnavbar.php";
                                             <tr>
                                                 <th>#</th>
                                                 <th>Date</th>
-                                                <th>Company</th>
-                                                <th>Branch</th>
+                                                <!-- <th>Company</th> -->
+                                                <!-- <th>Branch</th> -->
                                                 <th>Customer</th>
                                                 <th>Allocate No</th>
                                                 <th>Job Desc</th>
@@ -687,7 +687,7 @@ $(document).ready(function () {
 			type: "POST", // you can use GET
 		},
 		"order": [
-			[7, "desc"]
+			[5, "desc"]
 		],
 		"columns": [
 			{
@@ -700,12 +700,12 @@ $(document).ready(function () {
 			{
 				"data": "latest_issuedate"
 			},
-			{
-				"data": "company"
-			},
-			{
-				"data": "branch"
-			},
+			// {
+			// 	"data": "company"
+			// },
+			// {
+			// 	"data": "branch"
+			// },
 			{
 				"data": "customer"
 			},
