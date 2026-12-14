@@ -40,6 +40,7 @@ include "include/topnavbar.php";
                                                 <th>#</th>
                                                 <th>Batch No</th>
                                                 <th>GRN No</th>
+                                                <th>GRN Return Date</th>
                                                 <th>GRN Type</th>
                                                 <th>Supplier</th>
                                                 <th>Discount</th>
@@ -90,6 +91,13 @@ include "include/topnavbar.php";
                                         class="form-control form-control-sm" readonly>
                                 </div>
                             </div>
+                        <div class="form-row mb-1">
+                            <div class="col-12">
+                                <label class="small font-weight-bold text-dark">Return Date*</label>
+                                <input type="date" class="form-control form-control-sm" id="returndate"
+                                    name="returndate" required>
+                            </div>
+                        </div>
                             <div class="form-row mb-1">
                                 <div class="col">
                                     <label class="small font-weight-bold text-dark">Supplier*</label>
@@ -395,6 +403,7 @@ $(document).ready(function() {
                     return "GRN000" + row.grn_no;
                 }
             },
+            { "data": "grnreturndate" },
             {
                 "data": "group"
             },
@@ -709,6 +718,12 @@ $(document).ready(function() {
             var vat = $('#vat').val();
             var totalPayment = $('#modeltotalpayment').val();
             var remark = $('#remark').val();
+            var returnDate = $('#returndate').val();
+
+            if (returnDate == '') {
+                alert('Please select the return date.');
+                return;
+            }
 
             $.ajax({
                 type: "POST",
@@ -718,6 +733,7 @@ $(document).ready(function() {
                     grnNo: grnNo,
                     grnType: grnType,
                     batchNo: batchNo,
+                    returnDate: returnDate,
                     discount: discount,
                     subTotal: subTotal,
                     vat: vat,
@@ -757,8 +773,16 @@ $(document).ready(function() {
     });
 });
 
-// VAT comes from the server: 18% (tbl_tax_control) for company_id 1 only, 0 for all others
+// Runs when the Create modal is opened:
+// - defaults the return date to today
+// - loads the VAT rate from the server (decided per company on the server side)
 function loadVat() {
+    var now = new Date();
+    var today = now.getFullYear() + '-' +
+        ('0' + (now.getMonth() + 1)).slice(-2) + '-' +
+        ('0' + now.getDate()).slice(-2);
+    $('#returndate').val(today);
+
     $.ajax({
         type: "POST",
         url: 'Goodreceivereturn/Getvat',
