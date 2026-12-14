@@ -17,6 +17,23 @@ class Creditnote extends CI_Controller {
         $result=$this->Creditnoteinfo->fetchDispatchList();
 	}
 
+	public function getInvoiceList(){
+		$this->load->model('Creditnoteinfo');
+
+		$searchTerm = $this->input->post('searchTerm');
+		$customerID = $this->input->post('customer');
+		$result = $this->Creditnoteinfo->Getinvoicelist($searchTerm, $customerID);
+
+		$data = array();
+		foreach ($result->result() as $row) {
+			$data[] = array(
+				"id" => $row->idtbl_print_invoice,
+				"text" => $row->inv_no . ' - ' . $row->customer . ' (' . $row->date . ')'
+			);
+		}
+		echo json_encode($data);
+	}
+
     public function Getjobdetails(){
 		$this->load->model('Creditnoteinfo');
         $result=$this->Creditnoteinfo->Getjobdetails();
@@ -55,5 +72,4 @@ class Creditnote extends CI_Controller {
 		$this->load->model('Creditnoteinfo');
         $result=$this->Creditnoteinfo->Creditnoteapprove();
 	}
-    
 }

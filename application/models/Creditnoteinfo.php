@@ -12,6 +12,31 @@ class Creditnoteinfo extends CI_Model {
         return $respond;
 
     }
+    public function Getinvoicelist($searchTerm = null, $customerID = null) {
+        $companyID = $_SESSION['company_id'];
+
+        $this->db->select('pi.idtbl_print_invoice, pi.inv_no, pi.date, c.customer');
+        $this->db->from('tbl_print_invoice pi');
+        $this->db->join('tbl_customer c', 'c.idtbl_customer = pi.tbl_customer_idtbl_customer', 'left');
+        $this->db->where('pi.status', 1);
+        $this->db->where('pi.tbl_company_idtbl_company', $companyID);
+
+        if (!empty($customerID) && $customerID != 'all') {
+            $this->db->where('pi.tbl_customer_idtbl_customer', $customerID);
+        }
+
+        if (!empty($searchTerm)) {
+            $this->db->group_start();
+            $this->db->like('pi.inv_no', $searchTerm, 'both');
+            $this->db->or_like('c.customer', $searchTerm, 'both');
+            $this->db->group_end();
+        }
+
+        $this->db->order_by('pi.idtbl_print_invoice', 'DESC');
+        $this->db->limit(20);
+
+        return $this->db->get();
+    }
     public function fetchDispatchList() {
         $invoiceId = $this->input->post('hideinvoiceid');
 

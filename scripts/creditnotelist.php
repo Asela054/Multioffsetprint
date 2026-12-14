@@ -1,51 +1,47 @@
 <?php
-session_start();
-
-/*
- * DataTables example server-side processing script.
- *
- * Please note that this script is intentionally extremely simply to show how
- * server-side processing can be implemented, and probably shouldn't be used as
- * the basis for a large complex system. It is suitable for simple use cases as
- * for learning.
- *
- * See http://datatables.net/usage/server-side for full details on the server-
- * side processing requirements of DataTables.
- *
- * @license MIT - http://datatables.net/license_mit
- */
-
-/* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *
- * Easy set variables
- */
 
 // DB table to use
-$table = 'tbl_print_invoice';
+$table = 'tbl_credit_note';
 
 // Table's primary key
-$primaryKey = 'idtbl_print_invoice';
+$primaryKey = 'idtbl_credit_note';
 
-// Array of database columns which should be read and sent back to DataTables.
-// The `db` parameter represents the column name in the database, while the `dt`
-// parameter represents the DataTables column identifier. In this case simple
-// indexes
 $columns = array(
-	array( 'db' => '`u`.`idtbl_print_invoice`', 'dt' => 'idtbl_print_invoice', 'field' => 'idtbl_print_invoice' ),
+	array( 'db' => '`u`.`idtbl_credit_note`', 'dt' => 'idtbl_credit_note', 'field' => 'idtbl_credit_note' ),
+	array( 'db' => '`u`.`creditnoteno`', 'dt' => 'creditnoteno', 'field' => 'creditnoteno' ),
 	array( 'db' => '`u`.`date`', 'dt' => 'date', 'field' => 'date' ),
-    array( 'db' => '`u`.`total`', 'dt' => 'total', 'field' => 'total' ),
-	array(
-		'db' => 'CASE 
-					WHEN DATE(`u`.`date`) < "2026-07-01" THEN 
-						`u`.`inv_no`
-					ELSE 
-						`u`.`tax_invoice_num`
-				END AS inv_no',
-		'dt' => 'inv_no',
-		'field' => 'inv_no'
-	),
-	array( 'db' => '`ua`.`customer`', 'dt' => 'customer', 'field' => 'customer' ),
+	array( 'db' => '`u`.`subtotal`', 'dt' => 'subtotal', 'field' => 'subtotal' ),
+	array( 'db' => '`u`.`vat_amount`', 'dt' => 'vat_amount', 'field' => 'vat_amount' ),
+	array( 'db' => '`u`.`nettotal`', 'dt' => 'nettotal', 'field' => 'nettotal' ),
 	array( 'db' => '`u`.`approvestatus`', 'dt' => 'approvestatus', 'field' => 'approvestatus' ),
-	array( 'db' => '`u`.`status`', 'dt' => 'status', 'field' => 'status' )
+	array( 'db' => '`u`.`checkby`', 'dt' => 'checkby', 'field' => 'checkby' ),
+	array( 'db' => '`u`.`status`', 'dt' => 'status', 'field' => 'status' ),
+	array( 'db' => '`ua`.`inv_no`', 'dt' => 'inv_no', 'field' => 'inv_no' ),
+	array( 'db' => '`ub`.`customer`', 'dt' => 'customer', 'field' => 'customer' ),
+	array(
+		'db' => "IF(`u`.`approvestatus` > 0, COALESCE(`ue`.`name`, ''), '')",
+		'dt' => 'approvedby',
+		'field' => 'approvedby',
+		'as' => 'approvedby'
+	),
+	array(
+		'db' => "COALESCE(`uf`.`name`, '')",
+		'dt' => 'checkedby',
+		'field' => 'checkedby',
+		'as' => 'checkedby'
+	),
+	array(
+		'db' => "CONCAT(
+			CASE 
+				WHEN `u`.`approvestatus` = 1 THEN '<i class=\"fas fa-check text-success mr-2\"></i>Approved Credit Note'
+				WHEN `u`.`approvestatus` = 2 THEN '<i class=\"fa fa-times text-danger mr-2\"></i>Reject Credit Note'
+				ELSE '<i class=\"fa fa-spinner text-warning mr-2\"></i>Pending for Approval'
+			END
+		)",
+		'dt' => 'approvestatus_display',
+		'field' => 'approvestatus_display',
+		'as' => 'approvestatus_display'
+	),
 );
 
 // SQL server connection information
@@ -57,25 +53,16 @@ $sql_details = array(
 	'host' => $db_host
 );
 
-/* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *
- * If you just want to use the basic configuration for DataTables with PHP
- * server-side, there is no need to edit below this line.
- */
-
-// require( 'ssp.class.php' );
 require('ssp.customized.class.php' );
-$joinQuery = "FROM `tbl_print_invoice` AS `u`
-              LEFT JOIN `tbl_customer` AS `ua` ON (`ua`.`idtbl_customer` = `u`.`tbl_customer_idtbl_customer`)";
- 
-if(!empty($_POST['customer']) && !empty($_POST['company_id'])){ 
-    $customer = $_POST['customer'];
-	$companyID=$_POST['company_id'];
-    $extraWhere = "`u`.`status` IN (1,2) AND `ua`.`idtbl_customer` = '$customer' AND `u`.`tbl_company_idtbl_company` = $companyID";
+$companyID = (int)$_POST['company_id'];
 
-    if($customer=="all"){
-        $extraWhere = "`u`.`status` IN (1,2) AND `u`.`tbl_company_idtbl_company` = $companyID";
-     }
-}
+$joinQuery = "FROM `tbl_credit_note` AS `u` 
+	LEFT JOIN `tbl_print_invoice` AS `ua` ON (`ua`.`idtbl_print_invoice` = `u`.`tbl_print_invoice_idtbl_print_invoice`) 
+	LEFT JOIN `tbl_customer` AS `ub` ON (`ub`.`idtbl_customer` = `ua`.`tbl_customer_idtbl_customer`) 
+	LEFT JOIN `tbl_user` AS `ue` ON (`ue`.`idtbl_user` = `u`.`tbl_user_idtbl_user`) 
+	LEFT JOIN `tbl_user` AS `uf` ON (`uf`.`idtbl_user` = `u`.`checkby`)";
+
+$extraWhere = "`u`.`status` IN (1,2) AND `u`.`tbl_company_idtbl_company`='$companyID'";
 
 echo json_encode(
 	SSP::simple( $_POST, $sql_details, $table, $primaryKey, $columns, $joinQuery, $extraWhere)
