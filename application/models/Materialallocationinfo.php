@@ -1286,8 +1286,8 @@ class Materialallocationinfo extends CI_Model{
             echo json_encode($obj);
         }
     }
-    public function Getjobissuematerialinfo(){
-        $recordID=$this->input->post('recordID');
+    public function Getjobissuematerialinfo($jobcardID = null){
+        $recordID = ($jobcardID !== null) ? $jobcardID : $this->input->post('recordID');
 
         $this->db->select('jobcardno, job_description, date, company, branch, customer');
 		$this->db->from('tbl_jobcard');

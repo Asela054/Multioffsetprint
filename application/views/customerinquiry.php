@@ -233,6 +233,29 @@ include "include/topnavbar.php";
         </div>
     </div>
 </div>
+<!-- Modal View Job Card -->
+<div class="modal fade" id="viewJobCardIssue" tabindex="-1" aria-labelledby="viewJobCardIssueLabel" aria-hidden="true">
+	<div class="modal-dialog modal-dialog-scrollable modal-dialog-centered modal-xl">
+		<div class="modal-content">
+			<div class="modal-header">
+				<h5 class="modal-title" id="viewJobCardIssueLabel">Job Card Information</h5>
+				<button type="button" class="close" data-dismiss="modal" aria-label="Close">
+					<span aria-hidden="true">&times;</span>
+				</button>
+			</div>
+			<div class="modal-body">
+				<div class="row">
+					<div class="col-12">
+						<div id="showdata"></div>
+					</div>
+					<div class="col-12 text-center">
+						<div id="alertdivissue"></div>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>
 <?php include "include/footerscripts.php"; ?>
 <script>
 $(document).ready(function() {
@@ -578,6 +601,7 @@ $(document).ready(function() {
                         if(editcheck==1 && full['approvestatus']==1){
                             button+='<button type="button" class="btn btn-orange btn-sm btnEdit mr-1" id="'+full['idtbl_customerinquiry']+'" data-toggle="tooltip" title="Edit Some" data-approvestatus="'+full['approvestatus']+'"><i class="fas fa-pencil-alt"></i></button>';
                         }
+                        button += '<button class="btn btn-dark btn-sm btnViewJobIssue mr-1" id="' + full['idtbl_customerinquiry'] + '" data-toggle="tooltip" title="View Job Issues Material" data-approvestatus="'+full['approvestatus']+'"><i class="fas fa-file"></i></button>';
                     }
 
                     return button;
@@ -778,6 +802,28 @@ $(document).ready(function() {
                 });
             }
         }); 
+    });
+    $('#datatable tbody').on('click', '.btnViewJobIssue', function() {
+        var id = $(this).attr('id');
+        var approvestatus = $(this).attr('data-approvestatus');
+
+        $('#jobinqueryid').val(id);
+        $.ajax({
+            type: "POST",
+            data: {
+                recordID: id
+            },
+            url: '<?php echo base_url() ?>Customerinquiry/Customerinquiryviewjobissue',
+            success: function(result) { //alert(result);
+                $('#showdata').html(result);
+                $('#viewJobCardIssue').modal('show');
+                // if(approvestatus>0){
+                //     $('#btnapprovereject').addClass('d-none').prop('disabled', true);
+                //     if(approvestatus==1){$('#alertdivissue').html('<div class="alert alert-success" role="alert"><i class="fas fa-check-circle mr-2"></i> Inquiry approved</div>');}
+                //     else if(approvestatus==2){$('#alertdivissue').html('<div class="alert alert-danger" role="alert"><i class="fas fa-times-circle mr-2"></i> Inquiry rejected</div>');}
+                // }
+            }
+        });
     });
 
     $('#btnapprovereject').click(function(){

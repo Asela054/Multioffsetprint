@@ -964,7 +964,19 @@ class Invoiceinfo extends CI_Model{
 
                     $issueResult = $this->db->get()->row();
 
+                    $this->db->select('SUM(tbl_jobcard_return_material.returnqty * tbl_jobcard_return_material.unitprice) AS returntotal', FALSE);
+                    $this->db->from('tbl_jobcard_return_material');
+                    $this->db->join('tbl_jobcard', 'tbl_jobcard.idtbl_jobcard = tbl_jobcard_return_material.tbl_jobcard_idtbl_jobcard', 'left');
+                    $this->db->join('tbl_customerinquiry_detail', 'tbl_customerinquiry_detail.tbl_customerinquiry_idtbl_customerinquiry = tbl_jobcard.tbl_customerinquiry_idtbl_customerinquiry', 'left');
+                    $this->db->where('tbl_jobcard_return_material.status', 1);
+                    $this->db->where('tbl_customerinquiry_detail.idtbl_customerinquiry_detail', $jobid);
+
+                    $returnResult = $this->db->get()->row();
+
+                    $returntotal = ($returnResult && $returnResult->returntotal) ? $returnResult->returntotal : 0;
+
                     $issuetotal = ($issueResult && $issueResult->issuetotal) ? $issueResult->issuetotal : 0;
+                    $issuetotal = $issuetotal - $returntotal;
 
                     if ($respondcheckjobcard->row(0)->countjobcard > 0 && $issuetotal > 0) {
                         $jobFinishData = $this->Apiinfo->JobfinishApi($jobid);

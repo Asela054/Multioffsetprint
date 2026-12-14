@@ -1196,4 +1196,157 @@ class Apiinfo extends CI_Model{
 
         return array_values($grouped);
     }
+    public function GRNReturnApi($returnID) {
+        $companyID = $_SESSION['company_id'];
+        $branchID  = $_SESSION['branch_id'];
+        $segregationdata = array();
+
+        // Header
+        $this->db->select('grn_no, vatamount, totalpayment, tbl_supplier_idtbl_supplier');
+        $this->db->from('tbl_print_grn_return');
+        $this->db->where('idtbl_print_grn_return', $returnID);
+        $this->db->where('status', 1);
+        $header = $this->db->get()->row();
+
+        if (empty($header)) {
+            throw new Exception('GRN return record not found.');
+        }
+
+        $grnno      = $header->grn_no;
+        $supplierID = $header->tbl_supplier_idtbl_supplier;
+
+        // Details
+        $this->db->select('d.total, d.tbl_material_group_idtbl_material_group AS groupid, d.tbl_print_material_info_idtbl_print_material_info AS materialid, m.materialname');
+        $this->db->from('tbl_print_grn_return_detail d');
+        $this->db->join('tbl_print_material_info m', 'm.idtbl_print_material_info = d.tbl_print_material_info_idtbl_print_material_info', 'left');
+        $this->db->where('d.tbl_print_grn_return_idtbl_print_grn_return', $returnID);
+        $this->db->where('d.status', 1);
+        $respdetail = $this->db->get();
+
+        $materiltotalvalue = 0;
+        $sundrysparetotalvalue = 0;
+
+        foreach ($respdetail->result() as $row) {
+            $amount = (float)str_replace(",", "", $row->total);
+
+            if ($row->groupid == 4) {
+                // Service item - own account
+                $this->db->select('tbl_account_detail_idtbl_account_detail, tbl_account_idtbl_account');
+                $this->db->from('tbl_print_material_info');
+                $this->db->where('idtbl_print_material_info', $row->materialid);
+                $this->db->where('status', 1);
+                $acc = $this->db->get()->row();
+
+                if (empty($acc) || (empty($acc->tbl_account_detail_idtbl_account_detail) && empty($acc->tbl_account_idtbl_account))) {
+                    throw new Exception("No account found for material: " . $row->materialname);
+                }
+
+                $obj = new stdClass();
+                $obj->amount        = $amount;
+                $obj->narration     = 'Service Return for ' . $row->materialname . ' ' . $grnno;
+                $obj->detailaccount = !empty($acc->tbl_account_detail_idtbl_account_detail) ? $acc->tbl_account_detail_idtbl_account_detail : 0;
+                $obj->chartaccount  = !empty($acc->tbl_account_idtbl_account) ? $acc->tbl_account_idtbl_account : 0;
+                $obj->crder         = 'C';
+                $segregationdata[]  = $obj;
+            } else if ($row->groupid == 1) {
+                $materiltotalvalue += $amount;
+            } else {
+                $sundrysparetotalvalue += $amount;
+            }
+        }
+
+        // Stock accounts (37 = material, 38 = sundry spare)
+        if ($materiltotalvalue > 0 || $sundrysparetotalvalue > 0) {
+            $sqlmaterialaccount = "SELECT `idtbl_account`, `specialcate` FROM `tbl_account` LEFT JOIN `tbl_account_allocation` ON `tbl_account_allocation`.`tbl_account_idtbl_account` = `tbl_account`.`idtbl_account` WHERE `tbl_account`.`specialcate` IN (37, 38) AND `tbl_account_allocation`.`companybank`=? AND `tbl_account_allocation`.`branchcompanybank`=? AND `tbl_account_allocation`.`status`=?";
+            $respmat = $this->db->query($sqlmaterialaccount, array($companyID, $branchID, 1));
+
+            if ($respmat->num_rows() == 0) {
+                throw new Exception("No material account found.");
+            }
+
+            foreach ($respmat->result() as $rowacc) {
+                if ($rowacc->specialcate == 37 && $materiltotalvalue > 0) {
+                    $obj = new stdClass();
+                    $obj->amount        = $materiltotalvalue;
+                    $obj->narration     = 'Material Return for GRN No: ' . $grnno;
+                    $obj->detailaccount = 0;
+                    $obj->chartaccount  = $rowacc->idtbl_account;
+                    $obj->crder         = 'C';
+                    $segregationdata[]  = $obj;
+                }
+                if ($rowacc->specialcate == 38 && $sundrysparetotalvalue > 0) {
+                    $obj = new stdClass();
+                    $obj->amount        = $sundrysparetotalvalue;
+                    $obj->narration     = 'Sundry Spare Return for GRN No: ' . $grnno;
+                    $obj->detailaccount = 0;
+                    $obj->chartaccount  = $rowacc->idtbl_account;
+                    $obj->crder         = 'C';
+                    $segregationdata[]  = $obj;
+                }
+            }
+        }
+
+        // VAT (specialcate 13) - credit on return
+        $vatamount = (float)str_replace(",", "", $header->vatamount);
+        if ($vatamount > 0) {
+            $sqlvataccount = "SELECT `idtbl_account` FROM `tbl_account` LEFT JOIN `tbl_account_allocation` ON `tbl_account_allocation`.`tbl_account_idtbl_account` = `tbl_account`.`idtbl_account` WHERE `tbl_account_allocation`.`companybank`=? AND `tbl_account_allocation`.`branchcompanybank`=? AND `tbl_account_allocation`.`status`=? AND `tbl_account`.`specialcate`=? AND `tbl_account`.`status`=?";
+            $respvat = $this->db->query($sqlvataccount, array($companyID, $branchID, 1, 13, 1));
+
+            if ($respvat->num_rows() == 0) {
+                throw new Exception("No VAT account found.");
+            }
+
+            $obj = new stdClass();
+            $obj->amount        = $vatamount;
+            $obj->narration     = 'VAT Return for GRN No: ' . $grnno;
+            $obj->detailaccount = 0;
+            $obj->chartaccount  = $respvat->row()->idtbl_account;
+            $obj->crder         = 'C';
+            $segregationdata[]  = $obj;
+        }
+
+        // Creditor (supplier) - debit
+        $creditortotalvalue = (float)str_replace(",", "", $header->totalpayment);
+
+        if ($creditortotalvalue > 0) {
+            $this->db->select('tbl_account_detail.idtbl_account_detail');
+            $this->db->from('tbl_account_detail');
+            $this->db->join('tbl_account_allocation', 'tbl_account_allocation.tbl_account_detail_idtbl_account_detail = tbl_account_detail.idtbl_account_detail', 'left');
+            $this->db->join('tbl_account_detail_other', 'tbl_account_detail_other.tbl_account_detail_idtbl_account_detail = tbl_account_detail.idtbl_account_detail', 'left');
+            $this->db->where('tbl_account_allocation.companybank', $companyID);
+            $this->db->where('tbl_account_allocation.branchcompanybank', $branchID);
+            $this->db->where('tbl_account_detail_other.tbl_company_idtbl_company', $companyID);
+            $this->db->where('tbl_account_detail_other.tbl_company_branch_idtbl_company_branch', $branchID);
+            $this->db->where('tbl_account_detail.status', 1);
+            $this->db->where('tbl_account_allocation.status', 1);
+            $this->db->where('tbl_account_detail_other.otheroptiontype', 1);
+            $this->db->where('tbl_account_detail_other.otheroption', $supplierID);
+            $respcreditor = $this->db->get();
+
+            if ($respcreditor->num_rows() == 0) {
+                throw new Exception("No creditor account found.");
+            }
+
+            $obj = new stdClass();
+            $obj->amount        = $creditortotalvalue;
+            $obj->narration     = 'Return for GRN No: ' . $grnno;
+            $obj->detailaccount = $respcreditor->row()->idtbl_account_detail;
+            $obj->chartaccount  = 0;
+            $obj->crder         = 'D';
+            $segregationdata[]  = $obj;
+        }
+
+        $segregationdata = $this->groupAndSumEntries($segregationdata);
+
+        $debitTotal = 0; $creditTotal = 0;
+        foreach ($segregationdata as $seg) {
+            if ($seg->crder == 'D') { $debitTotal += $seg->amount; } else { $creditTotal += $seg->amount; }
+        }
+
+        if (empty($segregationdata) || round($debitTotal, 2) != round($creditTotal, 2)) {
+            throw new Exception("Journal entry not balanced: Debit {$debitTotal} vs Credit {$creditTotal}");
+        }
+
+        return $segregationdata;
+    }
 }
