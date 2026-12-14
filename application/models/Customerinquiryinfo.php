@@ -507,6 +507,7 @@ class Customerinquiryinfo extends CI_Model{
             $this->db->join('tbl_print_dispatch', 'tbl_print_dispatch.idtbl_print_dispatch = tbl_print_invoicedetail.tbl_print_dispatch_idtbl_print_dispatch');
             $this->db->where('tbl_print_dispatch.tbl_customerinquiry_idtbl_customerinquiry', $hiddenID);
             $this->db->where('tbl_print_invoice.approvestatus', 0);
+            $this->db->where('tbl_print_invoice.status', 1);
             $respondunconfirminvoice = $this->db->get();
 
             $unconfirmedCount = $respondunconfirminvoice->row()->count;
@@ -538,7 +539,18 @@ class Customerinquiryinfo extends CI_Model{
 
             $issueResult = $this->db->get()->row();
 
+            $this->db->select('SUM(tbl_jobcard_return_material.returnqty * tbl_jobcard_return_material.unitprice) AS returntotal', FALSE);
+            $this->db->from('tbl_jobcard_return_material');
+            $this->db->join('tbl_jobcard', 'tbl_jobcard.idtbl_jobcard = tbl_jobcard_return_material.tbl_jobcard_idtbl_jobcard', 'left');
+            $this->db->where('tbl_jobcard_return_material.status', 1);
+            $this->db->where('tbl_jobcard.tbl_customerinquiry_idtbl_customerinquiry', $hiddenID);
+
+            $returnResult = $this->db->get()->row();
+
+            $returntotal = ($returnResult && $returnResult->returntotal) ? $returnResult->returntotal : 0;
+
             $issuetotal = ($issueResult && $issueResult->issuetotal) ? $issueResult->issuetotal : 0;
+            $issuetotal = $issuetotal - $returntotal;
 
             if($respondcheckjobcard->row(0)->countjobcard > 0 && $issuetotal > 0){
                 $jobFinishData = $this->load->model('Apiinfo');

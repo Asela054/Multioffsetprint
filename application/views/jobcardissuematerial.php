@@ -31,8 +31,8 @@ include "include/topnavbar.php";
                                             <tr>
                                                 <th>#</th>
                                                 <th>Date</th>
-                                                <th>Company</th>
-                                                <th>Branch</th>
+                                                <!-- <th>Company</th>
+                                                <th>Branch</th> -->
                                                 <th>Customer</th>
                                                 <th>Allocate No</th>
                                                 <th>Job Desc</th>
@@ -363,7 +363,7 @@ $(document).ready(function () {
 			type: "POST", // you can use GET
 		},
 		"order": [
-			[7, "desc"]
+			[5, "desc"]
 		],
 		"columns": [
 			{
@@ -374,14 +374,14 @@ $(document).ready(function () {
 				}
             },
 			{
-				"data": "date"
+				"data": "issuedate"
 			},
-			{
-				"data": "company"
-			},
-			{
-				"data": "branch"
-			},
+			// {
+			// 	"data": "company"
+			// },
+			// {
+			// 	"data": "branch"
+			// },
 			{
 				"data": "customer"
 			},
@@ -1138,6 +1138,12 @@ $(document).ready(function () {
             } 
         });
 	});
+	$('#dataTableReturn tbody').on('click', '.btnPrintPDF', async function() {
+		var id = $(this).attr('id');
+
+		var url = '<?php echo base_url() ?>Jobcardissuematerial/jobCardReturnNote/' + id;
+        window.open(url, '_blank');
+	});
 });
 
 $(document).on("click", ".btntableactionnoreload", async function () {
@@ -1243,6 +1249,8 @@ function getReturnInfo(jobcardID, deletecheck, accountcheck){
 				"data": null,
 				"render": function (data, type, full) {
 					var button = '';
+
+                    button+='<button type="button" class="btn btn-danger btn-sm btnPrintPDF mr-1" id="'+full['idtbl_jobcard_return_material']+'" data-toggle="tooltip" title="View & Print"><i class="fas fa-file-pdf"></i></button>';
 
 					if(accountcheck == 1 && full['approvedstatus'] == 0){
 						button+='<button type="button" id="'+full['idtbl_jobcard_return_material']+'" data-toggle="tooltip" title="Approve Return" class="btn btn-success btn-sm text-light btnReturnApprove mr-1"><i class="fas fa-check"></i></button>';

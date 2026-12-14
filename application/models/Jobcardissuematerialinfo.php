@@ -384,7 +384,7 @@ class Jobcardissuematerialinfo extends CI_Model {
                 </tr>
                 ';
             }
-            foreach($respondreturn->result() as $returnpasting){ if($returnpasting->sectiontype==5){
+            foreach($respondreturn->result() as $returnpasting){ if($returnpasting->sectiontype==6){
                 $html.='
                 <tr class="table-danger">
                     <td>'.$returnpasting->materialname.' ('.$returnpasting->returndate.')</td>
@@ -460,7 +460,7 @@ class Jobcardissuematerialinfo extends CI_Model {
                 </tr>
                 ';
             }
-            foreach($respondreturn->result() as $returnrim){ if($returnrim->sectiontype==5){
+            foreach($respondreturn->result() as $returnrim){ if($returnrim->sectiontype==7){
                 $html.='
                 <tr class="table-danger">
                     <td>&nbsp;</td>
@@ -1670,11 +1670,60 @@ class Jobcardissuematerialinfo extends CI_Model {
         $returnqty = $this->input->post('returnqty');
         $returnjobcardid = $this->input->post('returnjobcardid');
 
+        $this->db->select('date'); 
+        $this->db->from('tbl_jobcard');
+        $this->db->where('idtbl_jobcard', $returnjobcardid);
+        $this->db->where('status', 1);
+        $respond = $this->db->get();
+
+        $recorddate = $respond->row(0)->date;
+        $currentYear = date("Y", strtotime($recorddate));
+        $currentMonth = date("m", strtotime($recorddate));
+
+        if ($currentMonth < 4) { //03
+            $startDate = $currentYear."-04-01";
+            $startDate = date('Y-m-d',  strtotime($startDate.'-1 year'));
+            $endDate = $currentYear."-03-31";
+        } else {
+            $startDate = $currentYear."-04-01";
+            $endDate = $currentYear."-03-31";
+            $endDate = date('Y-m-d',  strtotime($endDate.'+1 year'));
+        }
+
+        $fromyear = date("Y-m-d", strtotime($startDate));
+        $toyear = date("Y-m-d", strtotime($endDate));
+
+        $this->db->select('tbl_jobcard_return_material.jobcardreturnno');
+        $this->db->from('tbl_jobcard_return_material');
+        $this->db->join('tbl_jobcard', 'tbl_jobcard.idtbl_jobcard = tbl_jobcard_return_material.tbl_jobcard_idtbl_jobcard', 'left');
+        $this->db->where('tbl_jobcard.tbl_company_idtbl_company', $companyID);
+        $this->db->where("DATE(tbl_jobcard_return_material.returndate) >=", $fromyear);
+        $this->db->where("DATE(tbl_jobcard_return_material.returndate) <=", $toyear);
+        $this->db->order_by('tbl_jobcard_return_material.jobcardreturnno', 'DESC');
+        $this->db->limit(1);
+        $respond = $this->db->get();
+        
+        if ($respond->num_rows() > 0) {
+            $last_inv_no = $respond->row()->jobcardreturnno;
+            $inv_number = intval(substr($last_inv_no, -4));
+            $count = $inv_number;
+        } else {
+            $count = 0;
+        }
+
+        $count++; 
+        $countPrefix = sprintf('%04d', $count);
+
+        $yearDigit = substr(date("Y", strtotime($fromyear)), -2);
+
+        $jobcardreturnno = $yearDigit . $countPrefix;
+
         $this->db->trans_begin();
 
         try {
             $datamaterialreturn = array(
                 'sectiontype'=> $returnsectiontype, 
+                'jobcardreturnno'=> $jobcardreturnno, 
                 'returndate'=> $returndate, 
                 'batchno'=> $returnbatchno, 
                 'returnqty'=> $returnqty, 
@@ -1934,5 +1983,169 @@ class Jobcardissuematerialinfo extends CI_Model {
         }
 
         echo json_encode($obj);
+    }
+
+    public function jobCardReturnNote($x){
+        $recordID=$x;
+        $companyID=$_SESSION['company_id'];
+        
+        if($companyID==1){$prefix = 'MOPI';} 
+        else if($companyID==2){$prefix = 'FTHI';}
+        else if($companyID==3){$prefix = 'RMII';}
+
+        $this->db->select("tbl_jobcard.*, `tbl_company`.`company`, `tbl_company_branch`.`branch`, CONCAT(`tbl_company`.`address1`, ' ', `tbl_company`.`address2`) AS `companyaddress`, `tbl_customerinquiry_detail`.`job_no`, `tbl_jobcard_return_material`.`jobcardreturnno`");
+        $this->db->from('tbl_jobcard');
+        $this->db->join('tbl_customerinquiry_detail', 'tbl_customerinquiry_detail.tbl_customerinquiry_idtbl_customerinquiry = tbl_jobcard.tbl_customerinquiry_idtbl_customerinquiry', 'left');
+        $this->db->join('tbl_jobcard_return_material', 'tbl_jobcard_return_material.tbl_jobcard_idtbl_jobcard = tbl_jobcard.idtbl_jobcard', 'left');
+        $this->db->join('tbl_company', 'tbl_company.idtbl_company = tbl_jobcard.tbl_company_idtbl_company', 'left');
+        $this->db->join('tbl_company_branch', 'tbl_company_branch.idtbl_company_branch = tbl_jobcard.tbl_company_branch_idtbl_company_branch', 'left');
+        $this->db->where('tbl_jobcard_return_material.idtbl_jobcard_return_material', $recordID);
+        $this->db->where('tbl_jobcard.status', 1);
+        $respond=$this->db->get();
+
+        $this->db->select('tbl_jobcard_return_material.*, tbl_print_material_info.materialname');
+        $this->db->from('tbl_jobcard_return_material');
+        $this->db->join('tbl_print_material_info', 'tbl_print_material_info.idtbl_print_material_info = tbl_jobcard_return_material.tbl_print_material_info_idtbl_print_material_info', 'left');
+        $this->db->where('tbl_jobcard_return_material.status', 1);
+        $this->db->where('tbl_jobcard_return_material.idtbl_jobcard_return_material', $recordID);
+        $responddetail=$this->db->get();
+
+        $dataArray = [];
+        $count = 0;
+        $section = 1;
+
+        $totalSum = 0;
+        // $othercosttotal = $respond->row()->total;
+
+        foreach ($responddetail->result() as $rowlist) {
+            if ($count % 10 == 0) {
+                $dataArray[$section] = [];
+            }
+        
+            $dataArray[$section][] = [
+                'batchno' => $rowlist->batchno,
+                'materialname' => $rowlist->materialname,
+                'returnqty' => $rowlist->returnqty
+            ];
+        
+            $count++;
+        
+            if ($count % 10 == 0) {
+                $section++;
+            }
+        } 
+
+        $html = '
+        <!DOCTYPE html>
+        <html lang="en">
+        <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>Material Issue Note</title>
+            <style>
+                @page {
+                    size: 220mm 140mm;
+                    margin: 5mm 5mm 5mm 5mm; /* top right bottom left */
+                    font-family: Arial, sans-serif;
+                }
+                body {
+                    font-family: Arial, sans-serif; 
+                    line-height: 1.5;
+                    text-align:left;
+                    margin-top: 115px;
+                }
+
+                /** Define the header rules **/
+                header {
+                    position: fixed;
+                    top: 0px;
+                    left: 0px;
+                    right: 0px;
+                    height: 210px;
+                }
+
+                /** Define the footer rules **/
+                footer {
+                    position: fixed; 
+                    bottom: 0px; 
+                    left: 0px; 
+                    right: 0px;
+                    height: 40px;
+                }
+            </style>
+        </head>
+        <body>
+        <header>
+            <table style="width:100%;border-collapse: collapse;">
+                <tr>
+                    <td style="text-align: center;vertical-align: top;padding: 0px;font-size: 18px;font-weight: bold;">
+                        <u>Jobcard Return Note</u>
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        <table style="width:100%;border-collapse: collapse;">
+                            <td width="60%" style="vertical-align: top;">
+                                <p style="margin:0px;font-size: 13px;font-weight: bold;">Return Note: '.$prefix. $respond->row()->jobcardreturnno . '</p>
+                                <p style="margin:0px;font-size: 13px;">Job Desc: ' . $respond->row()->job_description . '</p>
+                                <p style="margin:0px;font-size: 13px;">Date: ' . $respond->row()->date . '</p>
+                            </td>
+                            <td style="vertical-align: top;">
+                                <p style="font-size: 15px;font-weight: bold; margin-top: 0px; margin-bottom: 0px;text-transform: uppercase;">'.$respond->row()->company.'</p>
+                                <p style="margin:0px;font-size:13px;text-transform: uppercase;">' . $respond->row()->companyaddress . '</p>
+                            </td>
+                        </table>
+                    </td>
+                </tr>
+            </table>
+        </header>
+        <footer>
+            <table width="100%" style="border-collapse: collapse;">
+                <tr>
+                    <td style="text-align: left;font-size:13px;padding-top:15px;">Received By:.....................................</td>
+                    <td style="text-align: center;font-size:13px;padding-top:15px;">Checked By:.....................................</td>
+                    <td style="text-align: right;font-size:13px;padding-top:15px;">Date: .....................................</td>
+                </tr>
+            </table>
+        </footer>
+        ';
+            foreach ($dataArray as $index => $section) {
+                $html.='
+                <main>
+                    <table style="width:100%;border-collapse: collapse;">
+                        <thead>
+                            <tr>
+                                <th style="padding-left: 10px;text-align:left;font-size: 12px;border: 1px thin solid;">Batch No</th>
+                                <th style="padding-left: 10px;text-align:left;font-size: 12px;border: 1px thin solid;">Material</th>
+                                <th style="padding-left: 10px;text-align:center;font-size: 12px;border: 1px thin solid;">Qty</th>
+                            </tr>
+                        </thead>
+                        <tbody>';
+                            foreach ($section as $row) {
+                                $html .= '<tr>
+                                    <td style="text-align:left;font-size: 12px;border: 1px thin solid;padding-left: 10px;">' . htmlspecialchars($row['batchno']) . '</td>
+                                    <td style="font-size: 12px;border: 1px thin solid;padding-left: 10px;">' . htmlspecialchars($row['materialname']) . '</td>
+                                    <td style="text-align:center;font-size: 12px;border: 1px thin solid;padding-left: 10px;">' . htmlspecialchars($row['returnqty']) . '</td>
+                                </tr>';
+                            }
+                        $html.='</tbody>
+                    </table>
+                </main>
+                ';
+            }   
+            $html.='</body>
+        </html>
+        '; 
+        // echo $html;
+        $this->load->library('pdf');
+
+        $options = new Options();
+		$options->set('isHtml5ParserEnabled', true);
+        $options->set('isPhpEnabled', true);
+        $dompdf = new Dompdf($options);
+        $dompdf->loadHtml($html);
+        $dompdf->setPaper('A4', 'landscape');
+        $dompdf->render();
+        $dompdf->stream("Material Issue Note - ". $recordID .".pdf", ["Attachment"=>0]);
     }
 }

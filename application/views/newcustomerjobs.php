@@ -139,6 +139,7 @@ include "include/topnavbar.php";
 										<thead>
 											<tr>
 												<th>#</th>
+												<th>Customer Name</th>
 												<th>Job Name</th>
 												<th>Job Code</th>
 												<th>UOM</th>
@@ -1012,6 +1013,53 @@ include "include/topnavbar.php";
 		</div>
 	</div>
 </div>
+<!-- Modal View Job Information -->
+<div class="modal fade" id="viewJobInfo" tabindex="-1" aria-labelledby="viewJobInfoLabel" aria-hidden="true">
+	<div class="modal-dialog modal-dialog-scrollable modal-dialog-centered modal-lg">
+		<div class="modal-content">
+			<div class="modal-header">
+				<h5 class="modal-title" id="viewJobInfoLabel">Job Information</h5>
+				<button type="button" class="close" data-dismiss="modal" aria-label="Close">
+					<span aria-hidden="true">&times;</span>
+				</button>
+			</div>
+			<div class="modal-body">
+				<div class="row">
+                    <div class="col-6">
+                        <label class="font-weight-bold small mb-0">Job Name:</label>
+                        <p id="viewjobname" class="small my-0"></p>
+                        <label class="font-weight-bold small mb-0">Job Code:</label>
+                        <p id="viewjobcode" class="small my-0"></p>
+                        <label class="font-weight-bold small mb-0">Customer Name:</label>
+                        <p id="customername" class="small my-0"></p>
+                        <label class="font-weight-bold small mb-0">Unit Price:</label>
+                        <p id="unitprice" class="small my-0"></p>
+                        <label class="font-weight-bold small mb-0">UOM:</label>
+                        <p id="uom" class="small"></p>
+                    </div>
+                    <div class="col-6">
+                        <h6 class="title-style small"><span>Size Carton</span></h6>
+                        <label class="font-weight-bold small mb-0">Length:</label>
+                        <p id="carttonlength" class="small my-0"></p>
+                        <label class="font-weight-bold small mb-0">Width:</label>
+                        <p id="carttonwidth" class="small my-0"></p>
+                        <label class="font-weight-bold small mb-0">Height:</label>
+                        <p id="carttonheight" class="small my-0"></p>
+                        <h6 class="title-style small"><span>Size Label</span></h6>
+                        <label class="font-weight-bold small mb-0">Length:</label>
+                        <p id="sizelength" class="small my-0"></p>
+                        <label class="font-weight-bold small mb-0">Width:</label>
+                        <p id="sizewidth" class="small my-0"></p>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <label class="font-weight-bold small">Remark:</label>
+                    <p id="remark" class="small"></p>
+                </div>
+			</div>
+		</div>
+	</div>
+</div>
 <?php include "include/footerscripts.php"; ?>
 <script>
 	$(document).ready(function () {
@@ -1330,6 +1378,9 @@ include "include/topnavbar.php";
 					}
 				},
 				{
+					"data": "customer"
+				},
+				{
 					"data": "job_name"
 				},
 				{
@@ -1347,6 +1398,8 @@ include "include/topnavbar.php";
 					"data": null,
 					"render": function (data, type, full) {
 						var button = '';
+
+                        button+='<button type="button" class="btn btn-dark btn-sm btnView mr-1" id="'+full['idtbl_customer_job_details']+'" data-toggle="tooltip" title="View"><i class="fas fa-eye"></i></button>';
 
 						if(addcheck==1){
 							button+='<button type="button" class="btn btn-secondary btn-sm btnBOM mr-1" id="'+full['idtbl_customer_job_details']+'" data-toggle="tooltip" title="BOM List"><i class="fas fa-list"></i></button>';
@@ -1408,7 +1461,32 @@ include "include/topnavbar.php";
 			$('#hidejobID').val(id);
 			bomtableinfo();
 			$('#modalBomInfo').modal('show');
-		});		
+		});	
+        $('#tblcustomerjobs tbody').on('click', '.btnView', async function() {
+            var id = $(this).attr('id');
+            $.ajax({
+                type: "POST",
+                data: {
+                    recordID: id
+                },
+                url: '<?php echo base_url() ?>Newcustomerjobs/Newcustomerjobsedit',
+                success: function(result) { //alert(result);
+                    var obj = JSON.parse(result);
+                    $('#viewjobname').html(obj.job_name);
+                    $('#viewjobcode').html(obj.job_code);
+                    $('#customername').html(obj.customer);
+                    $('#unitprice').html(obj.unitprice);
+                    $('#uom').html(obj.mesureid);
+                    $('#carttonlength').html(obj.carton_L);
+                    $('#carttonwidth').html(obj.carton_W);
+                    $('#carttonheight').html(obj.carton_H);
+                    $('#sizelength').html(obj.Label_L);
+                    $('#sizewidth').html(obj.label_W);
+
+                    $('#viewJobInfo').modal('show');
+                }
+            });
+		});	
 		
 		//Full Submit
 		$('#submitBtn').click(function () {

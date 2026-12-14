@@ -62,7 +62,7 @@ include "include/topnavbar.php";
 										</select>
 									</div>
 									<div class="form-group mb-1">
-										<label class="small font-weight-bold text-dark">Issue Qty</label>
+										<label class="small font-weight-bold text-dark">Issue Qty <span class="text-danger" id="avaqty"></span></label>
 										<input type="text" id="issueqty" name="issueqty" class="form-control form-control-sm">
 									</div>
 									<div class="form-group mt-3 text-right">
@@ -317,7 +317,62 @@ $(document).ready(function () {
 			cache: true
 		}
 	});
+    $('#materialinfo').change(function(){
+        var materialID = $(this).val();
 
+        Swal.fire({
+			title: '',
+			html: '<div class="div-spinner"><div class="custom-loader"></div></div>',
+			allowOutsideClick: false,
+			showConfirmButton: false,
+			backdrop: 'rgba(255,255,255,0.5)',
+			customClass: {
+				popup: 'fullscreen-swal'
+			},
+			didOpen: () => {
+
+				$.ajax({
+					type: "POST",
+					data: {
+						materialID: materialID
+					},
+					url: '<?php echo base_url() ?>MaterialAllocationManual/Getbatchnolistaccomaterial',
+
+					success: function (result) {
+
+						Swal.close();
+
+						var obj = JSON.parse(result);
+                        var sumavaqty = 0;
+                        $.each(obj, function (i, item) {
+							sumavaqty += parseFloat(item.qty);
+						});
+                        $('#avaqty').html('(Ava Qty: '+sumavaqty+')');
+
+						// var html = '';
+
+						// $.each(obj, function (i, item) {
+						// 	html += '<option value="' + item.batchno + '">';
+						// 	html += item.batchno + ' - ' + item.qty;
+						// 	html += '</option>';
+						// });
+
+						// $('#batchnolist').empty().append(html);
+						// $('#modalbatchno').modal('show');
+					},
+
+					error: function () {
+						Swal.close();
+						Swal.fire({
+							icon: 'error',
+							title: 'Error',
+							text: 'Batch load failed!'
+						});
+					}
+				});
+			}
+		});
+    });
 
 
 	$('#submitBtn').click(function () {

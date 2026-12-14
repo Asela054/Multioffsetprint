@@ -43,6 +43,7 @@ $columns = array(
 	array( 'db' => '`u`.`imagepath`', 'dt' => 'imagepath', 'field' => 'imagepath' ),
 	array( 'db' => '`u`.`nbt_no`', 'dt' => 'nbt_no', 'field' => 'nbt_no' ),
 	array( 'db' => '`u`.`svat_no`', 'dt' => 'svat_no', 'field' => 'svat_no' ),
+	array( 'db' => '`u`.`foc_status`', 'dt' => 'foc_status', 'field' => 'foc_status' ),
 	array( 'db' => '`u`.`status`', 'dt' => 'status', 'field' => 'status' )
 	
 	

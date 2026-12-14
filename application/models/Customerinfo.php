@@ -21,6 +21,7 @@
 		$dstate = $this->input->post('dstate');
 		$business_status = $this->input->post('bstatus');
 		$payementmethod = $this->input->post('payementmethod');
+		$focstatus = $this->input->post('focstatus');
 		$company_id=$_SESSION['company_id'];
 		$branch_id=$_SESSION['branch_id'];
 
@@ -59,6 +60,7 @@
 					'tbl_company_idtbl_company'=> $company_id, 
 					'tbl_company_branch_idtbl_company_branch'=> $branch_id, 
 					'status' => '1',
+					'foc_status' => $focstatus,
 					'insertdatetime' => $insertdatetime,
 					'tbl_user_idtbl_user' => $userID,
 				);
@@ -211,7 +213,7 @@
 					'payment_method'=> $payementmethod,
 					'tbl_company_idtbl_company'=> $company_id, 
 					'tbl_company_branch_idtbl_company_branch'=> $branch_id, 
-					'status'=> '1',
+					'foc_status' => $focstatus,
 					'updatedatetime'=> $insertdatetime,
 					'tbl_user_idtbl_user'=> $userID,
 				);
@@ -513,6 +515,7 @@
 		// $obj->postal_code=$respond->row(0)->postal_code;
 		// $obj->country=$respond->row(0)->country;
 		$obj->vat_no=$respond->row(0)->vat_no;
+		$obj->foc_status=$respond->row(0)->foc_status;
 
 		echo json_encode($obj);
 	}

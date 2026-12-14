@@ -39,6 +39,7 @@ $columns = array(
 	array( 'db' => '`u`.`unitprice`', 'dt' => 'unitprice', 'field' => 'unitprice' ),
 	// array( 'db' => '`u`.`account_name`', 'dt' => 'account_name', 'field' => 'account_name' ),
 	array( 'db' => '`u`.`tbl_customer_idtbl_customer`', 'dt' => 'tbl_customer_idtbl_customer', 'field' => 'tbl_customer_idtbl_customer' ),
+	array( 'db' => '`ub`.`customer`', 'dt' => 'customer', 'field' => 'customer' ),
 	array( 'db' => '`u`.`status`', 'dt' => 'status', 'field' => 'status' )
 );
 

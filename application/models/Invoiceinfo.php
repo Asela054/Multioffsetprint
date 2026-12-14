@@ -672,11 +672,12 @@ class Invoiceinfo extends CI_Model{
         $sql="SELECT `u`.*, `ua`.`customer`, `ua`.`address_line1` AS `locemail` FROM `tbl_print_invoice` AS `u` LEFT JOIN `tbl_customer` AS `ua` ON (`ua`.`idtbl_customer` = `u`.`tbl_customer_idtbl_customer`)  WHERE `u`.`status`=? AND `u`.`idtbl_print_invoice`=?";
         $respond=$this->db->query($sql, array(1, $recordID));
 
-        $this->db->select('tbl_print_invoicedetail.*,tbl_print_invoice.date, tbl_print_invoice.discount,tbl_print_invoice.vat_amount, tbl_print_invoice.total AS invoicetotal, tbl_customer_job_details.job_name');
+        $this->db->select('tbl_print_invoicedetail.*,tbl_print_invoice.date, tbl_print_invoice.discount,tbl_print_invoice.vat_amount, tbl_print_invoice.total AS invoicetotal, tbl_customer_job_details.job_name, tbl_customerinquiry.po_number');
         $this->db->from('tbl_print_invoicedetail');
         $this->db->join('tbl_print_invoice', 'tbl_print_invoice.idtbl_print_invoice = tbl_print_invoicedetail.tbl_print_invoice_idtbl_print_invoice', 'left');
 
         $this->db->join('tbl_customerinquiry_detail', 'tbl_customerinquiry_detail.idtbl_customerinquiry_detail = tbl_print_invoicedetail.job_id', 'left');
+        $this->db->join('tbl_customerinquiry', 'tbl_customerinquiry.idtbl_customerinquiry = tbl_customerinquiry_detail.tbl_customerinquiry_idtbl_customerinquiry', 'left');
         $this->db->join('tbl_customer_job_details', 'tbl_customer_job_details.idtbl_customer_job_details = tbl_customerinquiry_detail.job_id', 'left');
         
 
@@ -732,6 +733,7 @@ class Invoiceinfo extends CI_Model{
                         <th style="background-color: #c3faf6">Job</th>
                         
                         <th style="background-color: #c3faf6">Job No</th>
+                        <th style="background-color: #c3faf6">PO No</th>
                         <th style="background-color: #c3faf6">Qty</th>
                         <th style="background-color: #c3faf6" class="text-right">Unit Price</th>
                         <th style="background-color: #c3faf6" class="text-right">Total</th>
@@ -747,6 +749,7 @@ class Invoiceinfo extends CI_Model{
                                 <td>' . $jobname . '</td>
                                 
                                 <td>' . $roworderinfo->job_no . '</td>
+                                <td>' . $roworderinfo->po_number . '</td>
                                 <td>' . $roworderinfo->qty . '</td>
                                 <td class="text-right">' . $roworderinfo->unitprice . '</td>
                                 <td class="text-right">' . number_format(($roworderinfo->total), 2) . '</td>
@@ -936,6 +939,7 @@ class Invoiceinfo extends CI_Model{
                     $this->db->join('tbl_print_dispatch', 'tbl_print_dispatch.idtbl_print_dispatch = tbl_print_invoicedetail.tbl_print_dispatch_idtbl_print_dispatch');
                     $this->db->where('tbl_print_dispatch.tbl_customerinquiry_idtbl_customerinquiry', $respondcusinquiry->row(0)->tbl_customerinquiry_idtbl_customerinquiry);
                     $this->db->where('tbl_print_invoice.approvestatus', 0);
+                    $this->db->where('tbl_print_invoice.status', 1);
                     $this->db->where('tbl_print_invoice.idtbl_print_invoice !=', $recordID);
                     $respondunconfirminvoice = $this->db->get();
 
@@ -960,7 +964,19 @@ class Invoiceinfo extends CI_Model{
 
                     $issueResult = $this->db->get()->row();
 
+                    $this->db->select('SUM(tbl_jobcard_return_material.returnqty * tbl_jobcard_return_material.unitprice) AS returntotal', FALSE);
+                    $this->db->from('tbl_jobcard_return_material');
+                    $this->db->join('tbl_jobcard', 'tbl_jobcard.idtbl_jobcard = tbl_jobcard_return_material.tbl_jobcard_idtbl_jobcard', 'left');
+                    $this->db->join('tbl_customerinquiry_detail', 'tbl_customerinquiry_detail.tbl_customerinquiry_idtbl_customerinquiry = tbl_jobcard.tbl_customerinquiry_idtbl_customerinquiry', 'left');
+                    $this->db->where('tbl_jobcard_return_material.status', 1);
+                    $this->db->where('tbl_customerinquiry_detail.idtbl_customerinquiry_detail', $jobid);
+
+                    $returnResult = $this->db->get()->row();
+
+                    $returntotal = ($returnResult && $returnResult->returntotal) ? $returnResult->returntotal : 0;
+
                     $issuetotal = ($issueResult && $issueResult->issuetotal) ? $issueResult->issuetotal : 0;
+                    $issuetotal = $issuetotal - $returntotal;
 
                     if ($respondcheckjobcard->row(0)->countjobcard > 0 && $issuetotal > 0) {
                         $jobFinishData = $this->Apiinfo->JobfinishApi($jobid);

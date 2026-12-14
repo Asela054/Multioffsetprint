@@ -142,6 +142,13 @@ include "include/topnavbar.php";
                                         <input type="radio" id="bankpayementmethod" name="payementmethod" value="Bank" required>
                                         <label for="age2">Bank</label>
                                     </div>
+                                    <div class="form-group mb-1">
+                                        <label class="small font-weight-bold">FOC Status*</label><br>
+                                        <input type="radio" id="focstatus1" name="focstatus" value="1" required>
+                                        <label for="focstatus1">Yes</label>
+                                        <input type="radio" id="focstatus2" name="focstatus" value="0" checked>
+                                        <label for="focstatus2">No</label>
+                                    </div>
                                 </div>
                             </div>
                             <div class="row">
@@ -158,6 +165,7 @@ include "include/topnavbar.php";
                         <div class="row mt-3">
                             <div class="col-12">
                                 <hr>
+                                <span class="badge bg-success-soft px-2 mb-2">&nbsp;</span> FOC Customers
                                 <div class="scrollbar pb-3" id="style-2">
                                     <table class="table table-bordered table-striped table-sm nowrap" id="tblcustomer">
                                         <thead>
@@ -344,6 +352,18 @@ include "include/topnavbar.php";
         </div>
     </div>
 </div>
+<!-- Modal Customer Turnover Report -->
+<div class="modal fade" id="turnoverModal" tabindex="-1" role="dialog">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Customer Yearly Turn-Over Report</h5>
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
+      </div>
+      <div class="modal-body" id="turnoverModalBody"></div>
+    </div>
+  </div>
+</div>
 <?php include "include/footerscripts.php"; ?>
 <script>
 $(document).ready(function() {
@@ -450,6 +470,7 @@ $(document).ready(function() {
                     button += '<button class="btn btn-dark btn-sm btnimg mr-1 '; if (editcheck != 1) { button += 'd-none'; } button += '" id="' + full['idtbl_customer'] + '" data-toggle="tooltip" title="View Image"><i class="fas fa-image"></i></button>';
                     // button += '<button type="button" href="<?php // echo base_url() ?>Customerbank/index/' + full['idtbl_customer'] + '" target="_self" class="btn btn-secondary btn-sm mr-1"><i class="fas fa-university"></i></button>';
                     // button += '<a href="<?php // echo base_url() ?>Newcustomerjobs/index/' + full['idtbl_customer'] + '" target="_self" class="btn btn-info btn-sm mr-1"><i class="fas fa-file"></i></a>';
+                    button += '<button type="button" class="btn btn-warning btn-sm mr-1 btnturnover" id="'+full['idtbl_customer']+'" data-toggle="tooltip" title="Customer Turnover"><i class="fas fa-user-clock"></i></button>';
                     button += '<button type="button" class="btn btn-secondary btn-sm mr-1 btnbank" id="'+full['idtbl_customer']+'" data-toggle="tooltip" title="Bank Info"><i class="fas fa-university"></i></button>';
                     button += '<button type="button" class="btn btn-info btn-sm mr-1 btncontact" id="'+full['idtbl_customer']+'" data-toggle="tooltip" title="Contact Info"><i class="fas fa-phone"></i></button>';
 
@@ -469,6 +490,11 @@ $(document).ready(function() {
                 }
             }
         ],
+        createdRow: function( row, data, dataIndex){
+			if(data['foc_status']==1){
+				$(row).addClass('bg-success-soft');
+			}
+		},
         drawCallback: function(settings) {
             $('[data-toggle="tooltip"]').tooltip();
         },
@@ -526,6 +552,10 @@ $(document).ready(function() {
                     } else {
                         $('#bstatusIncorporation').prop('checked', true);
                     }
+
+                    if(obj.foc_status == 1){$('#focstatus1').prop('checked', true);}
+                    else{$('#focstatus2').prop('checked', true);}
+
                     $('#recordOption').val('2');
                     $('#submitBtn').html('<i class="far fa-save"></i>&nbsp;Update');
                 }
@@ -587,6 +617,29 @@ $(document).ready(function() {
         $('#customeridContact').val(id);
         loadCustomerContact();
         $('#customerContactModal').modal('show');
+    });
+    $('#tblcustomer tbody').on('click', '.btnturnover', function() {
+        var id = $(this).attr('id');
+        
+        $.ajax({
+            type: "POST",
+            data: {
+                recordID: id
+            },
+            url: '<?php echo base_url() ?>Customer/Customerturnover',
+            success: function(result) {
+                $('#turnoverModalBody').html(result);
+                $('#turnoverModal').modal('show');                          
+            },
+            error: function(error) {
+                // Show an error alert
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: 'Something went wrong. Please try again later.'
+                });
+            }
+        });
     });
     $('#submiBanktBtn').click(function(){
         if (!$("#formbank")[0].checkValidity()) {

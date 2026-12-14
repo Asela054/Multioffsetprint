@@ -147,9 +147,7 @@ $vatValue = ($companyID == 3) ? "0" : "18";
 
                                             <input type="hidden" id="customer_vat_status" value="0">
             							</div>
-            						</div>
 
-            						<div class="row">
             							<div class="col-3">
             								<label class="small font-weight-bold text-dark">Job*</label>
             								<select class="form-control form-control-sm  px-0" name="job" id="job"
@@ -168,6 +166,13 @@ $vatValue = ($companyID == 3) ? "0" : "18";
             								<input type="text" id="dispath_noteid" name="dispath_noteid"
             									class="form-control form-control-sm" value="" readonly hidden>
             							</div>
+
+            							<div class="col-3">
+            								<label class="small font-weight-bold text-dark">PO Num**</label>
+            								<input type="text" id="po_no" name="po_no"
+            									class="form-control form-control-sm" required readonly>
+            							</div>
+
             							<div class="col-3">
             								<label class="small font-weight-bold text-dark">Job No*</label>
             								<input type="text" id="job_no" name="job_no"
@@ -179,9 +184,6 @@ $vatValue = ($companyID == 3) ? "0" : "18";
             								<input type="number" id="newqty" name="newqty"
             									class="form-control form-control-sm" required readonly>
             							</div>
-            						</div>
-
-            						<div class="row">
             							<div class="col-3">
             								<label class="small font-weight-bold text-dark">UOM*</label>
             								<select class="form-control form-control-sm" name="uom" id="uom" required
@@ -1114,8 +1116,7 @@ $('#customer').change(function() {
             var html1 = '';
             html1 += '<option value="">Select</option>';
             $.each(obj, function(i, item) {
-                html1 += '<option value="' + obj[i]
-                    .job_id + '">';
+                html1 += '<option value="' + obj[i].job_id + '" data-ponum="'+obj[i].ponum+'">';
                 html1 += obj[i].job;
                 html1 += '</option>';
             });
@@ -1135,6 +1136,8 @@ $('#job').change(function() {
     var jobID = $(this).val();
     var companyID = $('#f_company_id').val();
 	var branchID = $('#f_branch_id').val();
+    var ponum = $(this).find(':selected').data('ponum');
+    $('#po_no').val(ponum);
     // $('#dispath_note').val('').trigger('change');
 
     $.ajax({

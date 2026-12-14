@@ -58,4 +58,7 @@ class Jobcardissuematerial extends CI_Controller {
     public function Approvejobcardreturnmaterial(){
         $result=$this->Jobcardissuematerialinfo->Approvejobcardreturnmaterial();
     }
+    public function jobCardReturnNote($x){
+        $result=$this->Jobcardissuematerialinfo->jobCardReturnNote($x);
+    }
 }

@@ -83,4 +83,24 @@ class Customerinquiry extends CI_Controller {
 		$this->load->model('Customerinquiryinfo');
 		$result=$this->Customerinquiryinfo->Customerinquiryfinish();
 	}
+
+	public function Customerinquiryviewjobissue(){
+		$this->load->model('Materialallocationinfo');
+
+        $recordID=$this->input->post('recordID');
+
+        $this->db->select('idtbl_jobcard');
+		$this->db->from('tbl_jobcard');
+		$this->db->where('status', 1);
+		$this->db->where('tbl_customerinquiry_idtbl_customerinquiry', $recordID);
+		$respond=$this->db->get();
+
+        if($respond->num_rows() == 0){
+            echo '<div class="alert alert-danger text-center" role="alert"><i class="fas fa-exclamation-triangle mr-2"></i> No job card found for this inquiry.</div>';
+            return;
+        }
+        $jobcardID = $respond->row()->idtbl_jobcard;
+
+		$result=$this->Materialallocationinfo->Getjobissuematerialinfo($jobcardID);
+	}
 }
