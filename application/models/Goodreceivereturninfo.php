@@ -161,20 +161,30 @@ public function Goodreceivereturninsertupdate() {
 	$discount     = $this->input->post('discount');
 	$subTotal     = $this->input->post('subTotal');
 	$remark       = $this->input->post('remark');
+	$returnDate   = $this->input->post('returnDate');
 
-	// VAT is decided on the server (company_id 1 only) - the browser value is ignored
+	// fall back to today if the date is missing
+	if (empty($returnDate)) {
+		$returnDate = date('Y-m-d');
+	}
+
+	// VAT is decided on the server (company_id 1 and 2 only) - the browser value is ignored
 	$vat          = $this->_getVatRate();
-	$totalPayment = round($subTotal + ($subTotal / 100) * $vat, 2);
+	$subTotal     = (float)$subTotal;
+	$vatAmount    = round(($subTotal / 100) * $vat, 2);
+	$totalPayment = round($subTotal + $vatAmount, 2);
 
     $updatedatetime = date('Y-m-d H:i:s');
 
     $data = array(
+        'grnreturndate' => $returnDate,
         'batchno'      => $batchNo,
         'grn_no'       => $grnNo,
         'grn_type'     => $grnType,
         'discount'     => $discount,
         'subtotal'     => $subTotal,
         'vat'          => $vat,
+        'vatamount'    => $vatAmount,
 		'tbl_company_idtbl_company'                => $companyID,
 		'tbl_company_branch_idtbl_company_branch'  => $branchID,
         'totalpayment' => $totalPayment,
@@ -283,6 +293,7 @@ public function Goodreceivereturnview() {
 				<div class="col-12 text-right" style="font-family: cursive;font-size:15px; font-weight: bold;">'.$respond->row(0)->suppliername.'</div>
 				<div class="col-12"><hr>
 					<h6>Batch No: '.$respond->row(0)->batchno.'</h6>
+					<h6>Return Date: '.$respond->row(0)->grnreturndate.'</h6>
 				</div>
 			</div>
 			<div class="row">
@@ -333,6 +344,10 @@ public function Goodreceivereturnview() {
 					<tr>
 						<td width="80%" style="text-align: right; font-weight: bold; padding: 5px;">Vat(%)</td>
 						<td width="20%" style="text-align: right; font-weight: bold; padding: 5px;">' . $respond->row(0)->vat . '%</td>
+					</tr>
+					<tr>
+						<td width="80%" style="text-align: right; font-weight: bold; padding: 5px;">Vat Amount</td>
+						<td width="20%" style="text-align: right; font-weight: bold; padding: 5px;">Rs. ' . number_format(($respond->row(0)->vatamount), 2) . '</td>
 					</tr>
 					<tr>
 						<td width="80%" style="text-align: right; font-weight: bold; padding: 5px;"><strong><span style="color: black; font-size: 18px;">Final Price</span></strong></td>
