@@ -1197,12 +1197,14 @@ class Apiinfo extends CI_Model{
         return array_values($grouped);
     }
     public function GRNReturnApi($returnID) {
+        $userID = $_SESSION['userid'];
         $companyID = $_SESSION['company_id'];
-        $branchID  = $_SESSION['branch_id'];
+        $branchID = $_SESSION['branch_id'];
+        $updatedatetime = date('Y-m-d H:i:s');
         $segregationdata = array();
 
         // Header
-        $this->db->select('grn_no, vatamount, totalpayment, tbl_supplier_idtbl_supplier');
+        $this->db->select('idtbl_print_grn_return, grn_no, grnreturndate, vatamount, totalpayment, tbl_supplier_idtbl_supplier');
         $this->db->from('tbl_print_grn_return');
         $this->db->where('idtbl_print_grn_return', $returnID);
         $this->db->where('status', 1);
@@ -1210,6 +1212,24 @@ class Apiinfo extends CI_Model{
 
         if (empty($header)) {
             throw new Exception('GRN return record not found.');
+        }
+
+        if ($header->num_rows() > 0) {
+            $datareturnnote = array(
+                'returnnoteno' => '',
+                'date' => $header->row(0)->grnreturndate,
+                'nettotal' => $header->row(0)->totalpayment,
+                'vatstatus' => ($header->row(0)->vatamount > 0) ? 1 : 0,
+                'status' => 1,
+                'insertdatetime' => $updatedatetime,
+                'tbl_user_idtbl_user' => $userID,
+                'tbl_company_idtbl_company' => $companyID,
+                'tbl_company_branch_idtbl_company_branch' => $branchID,
+                'tbl_print_grn_return_idtbl_print_grn_return' => $header->row(0)->idtbl_print_grn_return,
+                'tbl_supplier_idtbl_supplier' => $header->row(0)->tbl_supplier_idtbl_supplier
+            );
+
+            $this->db->insert('tbl_account_creditnotbl_account_returnnotete', $datareturnnote);
         }
 
         $grnno      = $header->grn_no;

@@ -636,7 +636,7 @@ class GRNVoucherinfo extends CI_Model{
                 }   
             } else {
                 $this->db->select('tbl_print_grn_idtbl_print_grn');
-                $this->db->form('tbl_grn_vouchar_import_cost');
+                $this->db->from('tbl_grn_vouchar_import_cost');
                 $this->db->where('idtbl_grn_vouchar_import_cost', $recordID);
                 $respond = $this->db->get();
 
