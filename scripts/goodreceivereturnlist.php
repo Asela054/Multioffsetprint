@@ -30,6 +30,8 @@ $primaryKey = 'idtbl_print_grn_return';
 // indexes
 $columns = array(
 	array( 'db' => '`u`.`idtbl_print_grn_return`', 'dt' => 'idtbl_print_grn_return', 'field' => 'idtbl_print_grn_return' ),
+	// NEW: return note number (e.g. GRR2501)
+	array( 'db' => '`u`.`returnnoteno`', 'dt' => 'returnnoteno', 'field' => 'returnnoteno' ),
 	array( 'db' => '`u`.`grnreturndate`', 'dt' => 'grnreturndate', 'field' => 'grnreturndate' ),
 	array( 'db' => '`u`.`batchno`', 'dt' => 'batchno', 'field' => 'batchno' ),
 	array( 'db' => '`u`.`grn_no`', 'dt' => 'grn_no', 'field' => 'grn_no' ),

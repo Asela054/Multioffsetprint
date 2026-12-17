@@ -38,6 +38,7 @@ include "include/topnavbar.php";
                                         <thead>
                                             <tr>
                                                 <th>#</th>
+                                                <th>Return Note No</th>
                                                 <th>Batch No</th>
                                                 <th>GRN No</th>
                                                 <th>GRN Return Date</th>
@@ -404,6 +405,14 @@ $(document).ready(function() {
                 "data": null,
                 "render": function(data, type, full, meta) {
                     return meta.settings._iRecordsDisplay - meta.row;
+                }
+            },
+            {
+                // Return note number (e.g. GRR2501). Older records saved before the
+                // numbering was added have no number, so show a dash for them.
+                "data": "returnnoteno",
+                "render": function(data, type, full) {
+                    return (data && data !== '') ? data : '-';
                 }
             },
             { "data": "batchno" },
