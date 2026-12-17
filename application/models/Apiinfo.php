@@ -1229,7 +1229,7 @@ class Apiinfo extends CI_Model{
                 'tbl_supplier_idtbl_supplier' => $header->row(0)->tbl_supplier_idtbl_supplier
             );
 
-            $this->db->insert('tbl_account_creditnotbl_account_returnnotete', $datareturnnote);
+            $this->db->insert('tbl_account_returnnote', $datareturnnote);
         }
 
         $grnno      = $header->grn_no;
