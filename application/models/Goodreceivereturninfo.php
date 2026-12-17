@@ -221,6 +221,20 @@ public function Goodreceivereturninsertupdate() {
 		$returnDate = date('Y-m-d');
 	}
 
+	// ---- Return note number: same format as the credit note number, only the prefix differs ----
+	// Prefix = GRR + 2 digit financial year (financial year starts in April), e.g. GRR25
+	$calendarYear = date("Y", strtotime($returnDate));
+	$month        = date("m", strtotime($returnDate));
+	if ($month >= 1 && $month <= 3) {
+		$financialYear = $calendarYear - 1;
+	} else {
+		$financialYear = $calendarYear;
+	}
+
+	$financialYear = substr($financialYear, -2);
+	$returnNoteNo  = tr_batch_num('GRR' . $financialYear, $branchID);
+	$returnNoteNo  = preg_replace('/^(.{5})000/', '$1', $returnNoteNo);
+
 	// VAT is decided on the server (company_id 1 and 2 only) - the browser value is ignored
 	$vat          = $this->_getVatRate();
 	$subTotal     = (float)$subTotal;
@@ -230,6 +244,7 @@ public function Goodreceivereturninsertupdate() {
     $updatedatetime = date('Y-m-d H:i:s');
 
     $data = array(
+        'returnnoteno' => $returnNoteNo,
         'grnreturndate' => $returnDate,
         'batchno'      => $batchNo,
         'grn_no'       => $grnNo,
