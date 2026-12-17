@@ -80,24 +80,12 @@ include "include/topnavbar.php";
                     <div class="col-sm-12 col-md-12 col-lg-4 col-xl-4">
                         <form id="createorderform" autocomplete="off">
                             <div class="form-row mb-1">
-                                <div class="col">
-                                    <label class="small font-weight-bold text-dark">Company</label>
-                                    <input type="text" id="f_company_name" name="f_company_name"
-                                        class="form-control form-control-sm" readonly>
-                                </div>
-                                <div class="col">
-                                    <label class="small font-weight-bold text-dark">Company Branch</label>
-                                    <input type="text" id="f_branch_name" name="f_branch_name"
-                                        class="form-control form-control-sm" readonly>
+                                <div class="col-12">
+                                    <label class="small font-weight-bold text-dark">Return Date*</label>
+                                    <input type="date" class="form-control form-control-sm" id="returndate"
+                                        name="returndate" required>
                                 </div>
                             </div>
-                        <div class="form-row mb-1">
-                            <div class="col-12">
-                                <label class="small font-weight-bold text-dark">Return Date*</label>
-                                <input type="date" class="form-control form-control-sm" id="returndate"
-                                    name="returndate" required>
-                            </div>
-                        </div>
                             <div class="form-row mb-1">
                                 <div class="col">
                                     <label class="small font-weight-bold text-dark">Supplier*</label>
@@ -114,7 +102,7 @@ include "include/topnavbar.php";
                             <div class="form-row mb-1">
                                 <div class="col">
                                     <label class="small font-weight-bold text-dark">GRN Numbers*</label>
-                                    <select class="form-control form-control-sm selecter2 px-0" name="grn_no"
+                                    <select class="form-control form-control-sm px-0" name="grn_no"
                                         id="grn_no" required>
                                         <option value="">Select</option>
                                     </select>
@@ -132,7 +120,7 @@ include "include/topnavbar.php";
                             </div>
                             <div class="form-row mb-1">
                                 <div class="col-9">
-                                    <label class="small font-weight-bold text-dark">Product*</label>
+                                    <label class="small font-weight-bold text-dark" id="productlabel">Product*</label>
                                     <select class="form-control form-control-sm selecter2 px-0" name="product"
                                         id="product" required>
                                         <option value="">Select</option>
@@ -152,7 +140,7 @@ include "include/topnavbar.php";
                                         class="form-control form-control-sm"
                                         <?php if($editcheck==0){echo 'readonly';} ?> required>
                                 </div>
-                                <div class="col">
+                                <div class="col" id="uomcol">
                                     <label class="small font-weight-bold text-dark">UOM*</label>
                                     <select class="form-control form-control-sm" style="pointer-events: none;"
                                         name="uom" id="uom" readonly>
@@ -310,13 +298,9 @@ include "include/topnavbar.php";
 
 <?php include "include/footerscripts.php"; ?>
 <script>
-$(document).ready(function() {
-    // Company / Branch come straight from the logged-in user's session - no manual selection needed
-    $('#f_company_name').val('<?php echo ($_SESSION['companyname']); ?>');
-    $('#f_branch_name').val('<?php echo ($_SESSION['branchname']); ?>');
-});
-</script>
-<script>
+// true when the selected GRN is a service GRN (decided by the server)
+var isServiceGrn = false;
+
 $(document).ready(function() {
     $('#printgrn').click(function() {
         printJS({
@@ -336,6 +320,31 @@ $(document).ready(function() {
     $('#product').select2({
         dropdownParent: $('#staticBackdrop'),
         width: '100%',
+    });
+
+    // GRN numbers: server-side search, only 5 results at a time
+    $('#grn_no').select2({
+        dropdownParent: $('#staticBackdrop'),
+        width: '100%',
+        placeholder: 'Select',
+        ajax: {
+            url: 'Goodreceivereturn/Getgrnaccsupllier',
+            type: 'POST',
+            dataType: 'json',
+            delay: 250,
+            cache: false,
+            data: function(params) {
+                return {
+                    recordID: $('#supplier').val(),
+                    term: params.term || ''
+                };
+            },
+            processResults: function(data) {
+                return {
+                    results: data
+                };
+            }
+        }
     });
 
     var addcheck = '<?php echo $addcheck; ?>';
@@ -494,35 +503,23 @@ $(document).ready(function() {
         }
     });
 
-    // Supplier -> GRN numbers (already scoped by company/branch via session inside the model)
+    // Supplier changed -> clear the GRN picker (it searches the server using the selected supplier)
     $('#supplier').change(function() {
-        var supplierID = $(this).val();
         $('#grn_no').empty().append('<option value="">Select</option>').trigger('change');
-        $.ajax({
-            type: "POST",
-            data: {
-                recordID: supplierID
-            },
-            url: 'Goodreceivereturn/Getgrnaccsupllier',
-            success: function(result) {
-                var obj = JSON.parse(result);
-                var html1 = '<option value="">Select</option>';
-                $.each(obj, function(i, item) {
-                    html1 += '<option value="' + obj[i].idtbl_print_grn + '">' + obj[i].grn_no + '</option>';
-                });
-                $('#grn_no').empty().append(html1);
-            }
-        });
     });
 
-    // GRN number -> batch/type + product list (products always come from tbl_print_material_info
-    // via tbl_print_grndetail, the same way the GRN screen itself lists its products)
+    // GRN number -> batch/type + product list
     $('#grn_no').change(function() {
         var grnNo = $(this).val();
 
-        $('#batchno').val('').trigger('change');
-        $('#grntype').val('').trigger('change');
+        $('#batchno').val('');
+        $('#grntype').prop('disabled', false).val('');
+        toggleServiceMode(false);
         $('#product').empty().append('<option value="">Select</option>').trigger('change');
+
+        if (!grnNo) {
+            return;
+        }
 
         $.ajax({
             type: "POST",
@@ -533,8 +530,10 @@ $(document).ready(function() {
             success: function(result) {
                 var obj = JSON.parse(result);
                 $('#batchno').val(obj.batchNo);
-                $('#grntype').val(obj.grnType);
-                $('#grntype').prop('disabled', true);
+                $('#grntype').val(obj.grnType).prop('disabled', true);
+
+                // service GRN: hide UOM, products are listed by their comment
+                toggleServiceMode(obj.isService == 1);
 
                 $.ajax({
                     type: "POST",
@@ -546,8 +545,7 @@ $(document).ready(function() {
                         var obj = JSON.parse(result);
                         var html = '<option value="">Select</option>';
                         $.each(obj, function(i, item) {
-                            html += '<option value="' + obj[i].id +
-                                '">' + obj[i].name + '</option>';
+                            html += '<option value="' + item.id + '">' + item.name + '</option>';
                         });
                         $('#product').empty().append(html);
                     }
@@ -566,6 +564,10 @@ $(document).ready(function() {
         $('#uom').val('');
         $('#unitprice').val('');
         $('#returnqty').val('');
+
+        if (!productID) {
+            return;
+        }
 
         $.ajax({
             type: "POST",
@@ -792,6 +794,12 @@ function loadVat() {
             finaltotalcalculate();
         }
     });
+}
+
+// Service GRN: hide the UOM field and label the product list as "Service"
+function toggleServiceMode(isService) {
+    isServiceGrn = isService;
+    $('#productlabel').text(isService ? 'Service*' : 'Product*');
 }
 
 function deactive_confirm() {
