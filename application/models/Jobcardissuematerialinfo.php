@@ -702,7 +702,7 @@ class Jobcardissuematerialinfo extends CI_Model {
         else if($companyID==2){$prefix = 'FTHI';}
         else if($companyID==3){$prefix = 'RMII';}
 
-        $this->db->select("tbl_jobcard.*, `tbl_company`.`company`, `tbl_company_branch`.`branch`, CONCAT(`tbl_company`.`address1`, ' ', `tbl_company`.`address2`) AS `companyaddress`, `tbl_customerinquiry_detail`.`job_no`, `tbl_issue_note`.`issuenoteno`");
+        $this->db->select("tbl_jobcard.*, `tbl_company`.`company`, `tbl_company_branch`.`branch`, CONCAT(`tbl_company`.`address1`, ' ', `tbl_company`.`address2`) AS `companyaddress`, `tbl_customerinquiry_detail`.`job_no`, `tbl_issue_note`.`issuenoteno`, `tbl_issue_note`.`date` AS `issuedate`");
         $this->db->from('tbl_jobcard');
         $this->db->join('tbl_customerinquiry_detail', 'tbl_customerinquiry_detail.tbl_customerinquiry_idtbl_customerinquiry = tbl_jobcard.tbl_customerinquiry_idtbl_customerinquiry', 'left');
         $this->db->join('tbl_issue_note', 'tbl_issue_note.tbl_jobcard_idtbl_jobcard = tbl_jobcard.idtbl_jobcard', 'left');
@@ -797,7 +797,7 @@ class Jobcardissuematerialinfo extends CI_Model {
                             <td width="60%" style="vertical-align: top;">
                                 <p style="margin:0px;font-size: 13px;font-weight: bold;">Issue Note: '.$prefix. $respond->row()->issuenoteno . '</p>
                                 <p style="margin:0px;font-size: 13px;">Job Desc: ' . $respond->row()->job_description . '</p>
-                                <p style="margin:0px;font-size: 13px;">Date: ' . $respond->row()->date . '</p>
+                                <p style="margin:0px;font-size: 13px;">Date: ' . $respond->row()->issuedate . '</p>
                             </td>
                             <td style="vertical-align: top;">
                                 <p style="font-size: 15px;font-weight: bold; margin-top: 0px; margin-bottom: 0px;text-transform: uppercase;">'.$respond->row()->company.'</p>
@@ -1184,6 +1184,56 @@ class Jobcardissuematerialinfo extends CI_Model {
             7 => ['table' => 'tbl_jobcard_rimming',    'idcol' => 'idtbl_jobcard_rimming'],
         ];
 
+        // ===== VALIDATE: selected batch qty must cover issue qty =====
+        $remainingstock = [];   // materialID_batchno => remaining stock (handles same batch used in many rows)
+        $shortage       = [];
+
+        foreach ($tableData as $rowdatalist) {
+            $materialname = $rowdatalist['col_3'];
+            $issueqtychk  = (float)$rowdatalist['col_4'];
+            $batchchk     = trim($rowdatalist['col_5']);
+            $materialIDchk = $rowdatalist['col_6'];
+
+            $balance   = $issueqtychk;
+            $available = 0;
+
+            foreach (explode(',', $batchchk) as $b) {
+                $b = trim($b);
+                if ($b === '') continue;
+
+                $key = $materialIDchk . '_' . $b;
+
+                if (!isset($remainingstock[$key])) {
+                    $this->db->select_sum('qty');
+                    $this->db->from('tbl_print_stock');
+                    $this->db->where('tbl_print_material_info_idtbl_print_material_info', $materialIDchk);
+                    $this->db->where('batchno', $b);
+                    $this->db->where('tbl_company_idtbl_company', $companyID);
+                    $this->db->where('tbl_company_branch_idtbl_company_branch', $branchID);
+                    $this->db->where('status', 1);
+                    $remainingstock[$key] = (float)$this->db->get()->row()->qty;
+                }
+
+                $available += $remainingstock[$key];
+                $take = min($balance, $remainingstock[$key]);
+                $remainingstock[$key] -= $take;
+                $balance -= $take;
+            }
+
+            if ($balance > 0) {
+                $shortage[] = $materialname . ' (Issue: ' . $issueqtychk . ', Selected batch available: ' . $available . ')';
+            }
+        }
+
+        if (!empty($shortage)) {
+            echo json_encode([
+                'status'  => 0,
+                'message' => 'Selected batch quantity not enough:<br>' . implode('<br>', $shortage)
+            ]);
+            return;
+        }
+        // ===== END VALIDATE =====
+
         $this->db->trans_begin();
 
         try {
@@ -1195,7 +1245,7 @@ class Jobcardissuematerialinfo extends CI_Model {
                 $batchnolist    = $rowdatalist['col_5'];
                 $materialID     = $rowdatalist['col_6'];
                 $unittype       = $rowdatalist['col_7'];
-                $reqissueqty    = $rowdatalist['col_7'];
+                $reqissueqty    = $rowdatalist['col_8'];
 
                 if (!isset($typeConfig[$type])) {
                     throw new Exception("Unknown section type received: {$type}");

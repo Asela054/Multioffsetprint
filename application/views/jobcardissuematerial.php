@@ -860,14 +860,25 @@ $(document).ready(function () {
 								actionreload(obj.action);
 							}
 							else{
-								action(obj.action);
-								$('#issueMaterialBtn').prop('disabled', false);
+								$('#allocateBatchBtn').prop('disabled', false);
+
+                                if(obj.message){
+                                    Swal.fire({
+                                        icon: 'error',
+                                        title: 'Stock Not Enough',
+                                        html: obj.message,
+                                        confirmButtonText: 'OK'
+                                    });
+                                }
+                                else{
+                                    action(obj.action);   // other errors (e.g. "Record Error") keep the old behaviour
+                                }
 							}
 
 							var objfirst = JSON.parse(result);
 						},
 						error: function(error) {
-							$('#issueMaterialBtn').prop('disabled', false);
+							$('#allocateBatchBtn').prop('disabled', false);
 							// Close the SweetAlert on error
 							Swal.close();
 							document.body.style.overflow = 'auto';
