@@ -3,6 +3,61 @@ use Dompdf\Dompdf;
 use Dompdf\Options;
 
 class PdfGRNinfo extends CI_Model {
+
+    // Ordered qty: group 4 matches by comment, or by item alone when the PO has one line for it
+    private function orderedQtySql() {
+        return "
+            (
+                SELECT COALESCE(SUM(pd.qty), 0)
+                FROM tbl_print_porder_detail pd
+                WHERE pd.status = 1
+                AND pd.tbl_print_porder_idtbl_print_porder = tbl_print_grn.tbl_print_porder_idtbl_print_porder
+                AND pd.tbl_material_id = tbl_print_grndetail.tbl_print_material_info_idtbl_print_material_info
+                AND (
+                    tbl_print_grn.tbl_material_group_idtbl_material_group <> 4
+                    OR LOWER(TRIM(pd.comment)) = LOWER(TRIM(tbl_print_grndetail.comment))
+                    OR RIGHT(LOWER(TRIM(tbl_print_grndetail.comment)), CHAR_LENGTH(TRIM(pd.comment)) + 1)
+                        = CONCAT(' ', LOWER(TRIM(pd.comment)))
+                    OR (
+                        SELECT COUNT(*) FROM tbl_print_porder_detail x
+                        WHERE x.status = 1
+                        AND x.tbl_print_porder_idtbl_print_porder = tbl_print_grn.tbl_print_porder_idtbl_print_porder
+                        AND x.tbl_material_id = tbl_print_grndetail.tbl_print_material_info_idtbl_print_material_info
+                    ) = 1
+                )
+            ) AS ordered_qty
+        ";
+    }
+
+    // Previously received qty from earlier GRNs of the same PO
+    private function prevQtySql() {
+        return "
+            (
+                SELECT COALESCE(SUM(gd.qty), 0)
+                FROM tbl_print_grn g
+                INNER JOIN tbl_print_grndetail gd
+                    ON g.idtbl_print_grn = gd.tbl_print_grn_idtbl_print_grn
+                WHERE g.tbl_print_porder_idtbl_print_porder =
+                    tbl_print_grn.tbl_print_porder_idtbl_print_porder
+                AND gd.tbl_print_material_info_idtbl_print_material_info =
+                    tbl_print_grndetail.tbl_print_material_info_idtbl_print_material_info
+                AND g.status = 1
+                AND gd.status = 1
+                AND g.idtbl_print_grn < tbl_print_grn.idtbl_print_grn
+                AND (
+                    tbl_print_grn.tbl_material_group_idtbl_material_group <> 4
+                    OR LOWER(TRIM(gd.comment)) = LOWER(TRIM(tbl_print_grndetail.comment))
+                    OR (
+                        SELECT COUNT(*) FROM tbl_print_porder_detail x
+                        WHERE x.status = 1
+                        AND x.tbl_print_porder_idtbl_print_porder = tbl_print_grn.tbl_print_porder_idtbl_print_porder
+                        AND x.tbl_material_id = tbl_print_grndetail.tbl_print_material_info_idtbl_print_material_info
+                    ) = 1
+                )
+            ) AS prev_qty
+        ";
+    }
+
     public function pdfgrnget($x) {
         $recordID = $x;
         $insertdatetime = date('Y-m-d H:i:s');
@@ -20,38 +75,8 @@ class PdfGRNinfo extends CI_Model {
             COALESCE(tbl_material_group.idtbl_material_group, 0) AS idtbl_material_group,
             COALESCE(tbl_print_grndetail.comment, '') AS comment,
             tbl_print_grndetail.tbl_print_material_info_idtbl_print_material_info AS grn_material_id,
-
-            (
-                SELECT COALESCE(SUM(pd.qty), 0)
-                FROM tbl_print_porder_detail pd
-                WHERE pd.status = 1
-                AND pd.tbl_print_porder_idtbl_print_porder = tbl_print_grn.tbl_print_porder_idtbl_print_porder
-                AND pd.tbl_material_id = tbl_print_grndetail.tbl_print_material_info_idtbl_print_material_info
-                AND (
-                    tbl_print_grn.tbl_material_group_idtbl_material_group <> 4
-                    OR LOWER(TRIM(pd.comment)) = LOWER(TRIM(tbl_print_grndetail.comment))
-                )
-            ) AS ordered_qty,
-
-            (
-                SELECT COALESCE(SUM(gd.qty), 0)
-                FROM tbl_print_grn g
-                INNER JOIN tbl_print_grndetail gd
-                    ON g.idtbl_print_grn = gd.tbl_print_grn_idtbl_print_grn
-                WHERE g.tbl_print_porder_idtbl_print_porder =
-                    tbl_print_grn.tbl_print_porder_idtbl_print_porder
-                AND gd.tbl_print_material_info_idtbl_print_material_info =
-                    tbl_print_grndetail.tbl_print_material_info_idtbl_print_material_info
-                AND g.status = 1
-                AND gd.status = 1
-                AND g.idtbl_print_grn < tbl_print_grn.idtbl_print_grn
-                AND (
-                    tbl_print_grn.tbl_material_group_idtbl_material_group <> 4
-                    OR LOWER(TRIM(gd.comment)) = LOWER(TRIM(tbl_print_grndetail.comment))
-                )
-            ) AS prev_qty
-
-        ", false);
+            " . $this->orderedQtySql() . ",
+            " . $this->prevQtySql(), false);
         $this->db->from('tbl_print_grn');
 
         $this->db->join(
@@ -412,12 +437,13 @@ class PdfGRNinfo extends CI_Model {
         $html.='</body>
         </html>
         ';
-        
+
         $dompdf->loadHtml($html);
         $dompdf->setPaper('A4', 'landscape');
         $dompdf->render();
         $dompdf->stream("Goods Received Note - ". $recordID .".pdf", ["Attachment"=>0]);
     }
+
     public function VoucherPdf($x){
         $recordID=$x;
         $sql ="SELECT *, `tbl_print_grn`.`subtotal` AS `grnsubtotal` FROM `tbl_grn_vouchar_import_cost` 
@@ -432,11 +458,11 @@ class PdfGRNinfo extends CI_Model {
         $grnID=$respond->row(0)->idtbl_print_grn;
 
         $this->db->select('tbl_grn_vouchar_import_cost.*, tbl_company.company AS companyname,tbl_company.address1 As companyaddress,tbl_company.mobile AS companymobile, tbl_company.phone companyphone,tbl_company.email AS companyemail, tbl_company_branch.branch AS branchname');
-		$this->db->from('tbl_grn_vouchar_import_cost');
-		$this->db->join('tbl_company', 'tbl_company.idtbl_company = tbl_grn_vouchar_import_cost.tbl_company_idtbl_company', 'left');
+        $this->db->from('tbl_grn_vouchar_import_cost');
+        $this->db->join('tbl_company', 'tbl_company.idtbl_company = tbl_grn_vouchar_import_cost.tbl_company_idtbl_company', 'left');
         $this->db->join('tbl_company_branch', 'tbl_company_branch.idtbl_company_branch = tbl_grn_vouchar_import_cost.tbl_company_branch_idtbl_company_branch', 'left');
-		$this->db->where('tbl_grn_vouchar_import_cost.idtbl_grn_vouchar_import_cost', $recordID);
-		$companydetails = $this->db->get();
+        $this->db->where('tbl_grn_vouchar_import_cost.idtbl_grn_vouchar_import_cost', $recordID);
+        $companydetails = $this->db->get();
 
         // Same Ordered / Prev logic as pdfgrnget() so the voucher item list matches the GRN
         $this->db->select("
@@ -446,37 +472,8 @@ class PdfGRNinfo extends CI_Model {
             COALESCE(tbl_print_grn.discount, 0) AS discount,
             COALESCE(tbl_print_grndetail.qty, 0) AS qty,
             COALESCE(tbl_print_grndetail.costunitprice, 0) AS costunitprice,
-
-            (
-                SELECT COALESCE(SUM(pd.qty), 0)
-                FROM tbl_print_porder_detail pd
-                WHERE pd.status = 1
-                AND pd.tbl_print_porder_idtbl_print_porder = tbl_print_grn.tbl_print_porder_idtbl_print_porder
-                AND pd.tbl_material_id = tbl_print_grndetail.tbl_print_material_info_idtbl_print_material_info
-                AND (
-                    tbl_print_grn.tbl_material_group_idtbl_material_group <> 4
-                    OR LOWER(TRIM(pd.comment)) = LOWER(TRIM(tbl_print_grndetail.comment))
-                )
-            ) AS ordered_qty,
-
-            (
-                SELECT COALESCE(SUM(gd.qty), 0)
-                FROM tbl_print_grn g
-                INNER JOIN tbl_print_grndetail gd
-                    ON g.idtbl_print_grn = gd.tbl_print_grn_idtbl_print_grn
-                WHERE g.tbl_print_porder_idtbl_print_porder =
-                    tbl_print_grn.tbl_print_porder_idtbl_print_porder
-                AND gd.tbl_print_material_info_idtbl_print_material_info =
-                    tbl_print_grndetail.tbl_print_material_info_idtbl_print_material_info
-                AND g.status = 1
-                AND gd.status = 1
-                AND g.idtbl_print_grn < tbl_print_grn.idtbl_print_grn
-                AND (
-                    tbl_print_grn.tbl_material_group_idtbl_material_group <> 4
-                    OR LOWER(TRIM(gd.comment)) = LOWER(TRIM(tbl_print_grndetail.comment))
-                )
-            ) AS prev_qty
-        ", false);
+            " . $this->orderedQtySql() . ",
+            " . $this->prevQtySql(), false);
         $this->db->from('tbl_print_grn');
         $this->db->join('tbl_print_grndetail', 'tbl_print_grn.idtbl_print_grn = tbl_print_grndetail.tbl_print_grn_idtbl_print_grn', 'left');
         $this->db->join('tbl_print_material_info', 'tbl_print_grndetail.tbl_print_material_info_idtbl_print_material_info = tbl_print_material_info.idtbl_print_material_info', 'left');
@@ -486,7 +483,7 @@ class PdfGRNinfo extends CI_Model {
         $this->db->join('tbl_measurements', 'tbl_print_grndetail.tbl_measurements_idtbl_mesurements = tbl_measurements.idtbl_mesurements', 'left');
         $this->db->where('tbl_print_grn.idtbl_print_grn' ,$grnID);
         $respondgrn = $this->db->get();
-    
+
         $sql2="SELECT 
         `tbl_grn_vouchar_import_cost_detail`.*,
         `tbl_import_cost_types`.`cost_type`
@@ -500,23 +497,23 @@ class PdfGRNinfo extends CI_Model {
         $dataArray = [];
         $count = 0;
         $section = 1;
-        foreach ($respond2->result() as $rowlist) {        
+        foreach ($respond2->result() as $rowlist) {
             if ($count % 15 == 0) {
                 $dataArray[$section] = [];
             }
-        
+
             $dataArray[$section][] = [
                 'cost_type' => $rowlist->cost_type,
                 'cost_amount' => $rowlist->cost_amount,
                 'comment' => $rowlist->comment,
             ];
-        
+
             $count++;
-        
+
             if ($count % 15 == 0) {
                 $section++;
             }
-        }      
+        }
 
         $html = '
         <!DOCTYPE html>
@@ -680,10 +677,10 @@ class PdfGRNinfo extends CI_Model {
                                     <th style="text-align: right;font-size: 12px;" nowrap><u>Tax</u></th>
                                     <th style="text-align: right;font-size: 12px;" nowrap><u>Total (Inc)</u></th>
                                 </tr>';
-                                foreach ($respondgrn->result() as $rowgrninfo) {                               
+                                foreach ($respondgrn->result() as $rowgrninfo) {
                                         $itemcode=$rowgrninfo->materialinfocode;
                                         $itemdesc=$rowgrninfo->materialname;
-                        
+
                                     $html.='
                                     <tr style="page-break-inside: avoid;">
                                         <td style="text-align: left;font-size: 12px;">'.$itemcode.'</td>
@@ -773,14 +770,14 @@ class PdfGRNinfo extends CI_Model {
                                 <div style="border-top: 1px thin solid;width: 100%;margin-top: 10px;"></div>
                             </td>
                         </tr>
-                        
+
                     </table>
                 </main>
                 ';
             }
         $html .= '</body>
         </html>';
-        
+
         $this->load->library('pdf');
         $this->pdf->setPaper('A4', 'potrait');
         $this->pdf->loadHtml($html);
