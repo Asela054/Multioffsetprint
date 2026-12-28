@@ -526,6 +526,8 @@ $(document).ready(function() {
         toggleServiceMode(false);
         $('#product').empty().append('<option value="">Select</option>').trigger('change');
 
+        loadGrnVat();
+
         if (!grnNo) {
             return;
         }
@@ -793,10 +795,14 @@ function loadVat() {
         ('0' + (now.getMonth() + 1)).slice(-2) + '-' +
         ('0' + now.getDate()).slice(-2);
     $('#returndate').val(today);
+    loadGrnVat();
+}
 
+function loadGrnVat() {
     $.ajax({
         type: "POST",
         url: 'Goodreceivereturn/Getvat',
+        data: { grnNo: $('#grn_no').val() },
         success: function(result) {
             var obj = JSON.parse(result);
             $('#vat').val(obj.vat);

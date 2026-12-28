@@ -164,38 +164,47 @@ public function Getproductdetails(){
 	echo json_encode($obj);
 }
 
-private function _getVatRate() {
+private function _getVatRate($grnID) {
 	$companyID = $_SESSION['company_id'];
-	$vat = 0;
 
-	$vatCompanies = array(1, 2);
+	if (!in_array((int)$companyID, array(1, 2), true) || empty($grnID)) {
+		return 0;
+	}
 
-	if (in_array((int)$companyID, $vatCompanies, true)) {
-		$vat   = 18; 
-		$today = date('Y-m-d');
+	// non-VAT GRN -> no VAT on its return
+	$this->db->select('vatamount');
+	$this->db->from('tbl_print_grn');
+	$this->db->where('idtbl_print_grn', $grnID);
+	$grn = $this->db->get();
 
-		$this->db->select('percentage');
-		$this->db->from('tbl_tax_control');
-		$this->db->where('status', 1);
-		$this->db->where('effective_from <=', $today);
-		$this->db->group_start();
-			$this->db->where('effective_to >=', $today);
-			$this->db->or_where('effective_to IS NULL', null, false);
-		$this->db->group_end();
-		$this->db->order_by('effective_from', 'DESC');
-		$this->db->limit(1);
-		$res = $this->db->get();
+	if ($grn->num_rows() == 0 || (float)$grn->row(0)->vatamount <= 0) {
+		return 0;
+	}
 
-		if ($res->num_rows() > 0) {
-			$vat = (float)$res->row(0)->percentage;
-		}
+	$vat   = 18;
+	$today = date('Y-m-d');
+
+	$this->db->select('percentage');
+	$this->db->from('tbl_tax_control');
+	$this->db->where('status', 1);
+	$this->db->where('effective_from <=', $today);
+	$this->db->group_start();
+		$this->db->where('effective_to >=', $today);
+		$this->db->or_where('effective_to IS NULL', null, false);
+	$this->db->group_end();
+	$this->db->order_by('effective_from', 'DESC');
+	$this->db->limit(1);
+	$res = $this->db->get();
+
+	if ($res->num_rows() > 0) {
+		$vat = (float)$res->row(0)->percentage;
 	}
 
 	return $vat;
 }
 
 public function Getvat() {
-	echo json_encode(array('vat' => $this->_getVatRate()));
+	echo json_encode(array('vat' => $this->_getVatRate($this->input->post('grnNo'))));
 }
 
 public function Goodreceivereturninsertupdate() {
@@ -236,7 +245,7 @@ public function Goodreceivereturninsertupdate() {
 	$returnNoteNo  = preg_replace('/^(.{5})000/', '$1', $returnNoteNo);
 
 	// VAT is decided on the server (company_id 1 and 2 only) - the browser value is ignored
-	$vat          = $this->_getVatRate();
+	$vat = $this->_getVatRate($grnNo);
 	$subTotal     = (float)$subTotal;
 	$vatAmount    = round(($subTotal / 100) * $vat, 2);
 	$totalPayment = round($subTotal + $vatAmount, 2);
